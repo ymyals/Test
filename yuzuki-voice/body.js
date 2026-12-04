@@ -1,7 +1,7 @@
 "use strict";
 const YV_BODY_WIDTH=512,YV_BODY_HEIGHT=768;
 const YV_BODY_PIVOTS=[[357,415],[172,82],[265,53]];
-const YV_BODY_LIMITS=[3.8,3.3,3.3],YV_ACCESSORY_LIMITS=[5,5,7.5,7.5];
+const YV_BODY_LIMITS=[4.3,3.8,3.8],YV_ACCESSORY_LIMITS=[5.8,5.8,8.5,8.5];
 function bodyAngles(seconds,mood,level=0,moving=true,reaction=0,pet=0){
  if(!moving)return [0,0,0];
  const gain=({happy:1.25,affectionate:1.15,surprised:1.25,angry:.8,sad:.45,sleeping:.25,thinking:.65,shy:.75})[mood]??1;
@@ -12,7 +12,7 @@ function bodyAngles(seconds,mood,level=0,moving=true,reaction=0,pet=0){
  const ordinary=[Math.sin(t*1.8)*2.5*gain,Math.sin(t*2.3)*1.7*gain+Math.sin(t*10)*l*.78+r*1.5,Math.sin(t*2.3+.9)*1.7*gain+Math.sin(t*10+.5)*l*.78+r*1.05];
  // Blend toward a gentle outward ear tilt and a faster tail wag.
  const pleased=[Math.sin(t*5.5)*3.6,-2.4+Math.sin(t*5)*.55,2.4+Math.sin(t*5+.9)*.55];
- return ordinary.map((n,i)=>Math.max(-YV_BODY_LIMITS[i],Math.min(YV_BODY_LIMITS[i],n*(1-p)+pleased[i]*p)));
+ return ordinary.map((n,i)=>Math.max(-YV_BODY_LIMITS[i],Math.min(YV_BODY_LIMITS[i],(n*(1-p)+pleased[i]*p)*1.15)));
 }
 // New atlases retain the four original body cells and add three transparent
 // overlays below. The original body image has an open mouth.
@@ -137,7 +137,7 @@ function drawHairBody(ctx,img,hair,bangs){
 const YV_HAIR_PIVOTS=[[177,169],[299,170],[228,53]];
 function layeredHairAngles(hair,bangs){
  const clamp=(v,limit)=>Math.max(-limit,Math.min(limit,Number.isFinite(v)?v:0));
- return [clamp((Number(hair?.[0])||0)*1.9/8,1.9),clamp((Number(hair?.[1])||0)*1.9/8,1.9),clamp((Number(bangs?.[1])||0)*3.6/2.1,3.6)];
+ return [clamp((Number(hair?.[0])||0)*2.2/8,2.2),clamp((Number(hair?.[1])||0)*2.2/8,2.2),clamp((Number(bangs?.[1])||0)*4.1/2.1,4.1)];
 }
 function drawHairLayer(ctx,img,index,degrees){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,[x,y]=YV_HAIR_PIVOTS[index];
@@ -157,7 +157,7 @@ function accessoryAngles(seconds,mood,level=0,pet=0,moving=true){
  const gain=({sleeping:.22,sad:.5,thinking:.7,happy:1.2,surprised:1.15,affectionate:1.15})[mood]??1;
  const l=Math.max(0,Math.min(1,Number(level)||0)),p=Math.max(0,Math.min(1,Number(pet)||0));
  const t=seconds;
- const head=3*gain+.8*l+.8*p,waist=4.2*gain+1.2*l+1.1*p;
+ const head=3.45*gain+.92*l+.92*p,waist=4.83*gain+1.38*l+1.265*p;
  // Phase offsets approximate the delayed sway of suspended ornaments.
  return [
   Math.sin(t*2.35-.65)*head,
@@ -171,7 +171,7 @@ function drawAccessoryLayer(ctx,img,index,degrees){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,[x,y]=cord?YV_CORD_PIVOTS[index-2]:YV_ACCESSORY_PIVOTS[index];
  // Longer pendulums travel farther at the same angle. Limit their swing
  // and preserve the previous response curve for the original shorter layers.
- const limit=cord?5.5:YV_ACCESSORY_LIMITS[index],angle=Math.max(-limit,Math.min(limit,(Number.isFinite(degrees)?degrees:0)*(cord?.78:1)));
+ const limit=cord?6.2:YV_ACCESSORY_LIMITS[index],angle=Math.max(-limit,Math.min(limit,(Number.isFinite(degrees)?degrees:0)*(cord?.78:1)));
  ctx.save();ctx.translate(x,y);ctx.rotate(angle*Math.PI/180);ctx.translate(-x,-y);
  ctx.drawImage(img,1024,index*h,w,h,0,0,w,h);ctx.restore();
 }
@@ -180,11 +180,11 @@ function sleeveSway(seconds,mood,level=0,pet=0,moving=true){
  if(!moving||!Number.isFinite(seconds))return [0,0];
  const gain=({sleeping:.23,sad:.5,thinking:.65,happy:1.2,surprised:1.15,affectionate:1.15})[mood]??1;
  const l=Math.max(0,Math.min(1,Number(level)||0)),p=Math.max(0,Math.min(1,Number(pet)||0));
- const amp=7*gain+2*l+1.5*p;
- return [Math.sin(seconds*1.65-.7)*amp,Math.sin(seconds*1.65-1.6)*amp].map(n=>Math.max(-12,Math.min(12,n)));
+ const amp=8.05*gain+2.3*l+1.725*p;
+ return [Math.sin(seconds*1.65-.7)*amp,Math.sin(seconds*1.65-1.6)*amp].map(n=>Math.max(-14,Math.min(14,n)));
 }
 function sleeveBands(sleeves){
- const shifts=[0,1].map(i=>Math.max(-12,Math.min(12,Number.isFinite(sleeves?.[i])?sleeves[i]:0)));
+ const shifts=[0,1].map(i=>Math.max(-14,Math.min(14,Number.isFinite(sleeves?.[i])?sleeves[i]:0)));
  if(shifts.every(n=>Math.abs(n)<.02))return [];
  const bands=[];
  for(let y=420;y<560;y+=10){
@@ -194,16 +194,43 @@ function sleeveBands(sleeves){
  }
  return bands;
 }
-function drawSleeveBody(ctx,img,sleeves){
- const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,bands=sleeveBands(sleeves);
- if(!hasCords(img)||!bands.length){ctx.drawImage(img,0,0,w,h,0,0,w,h);return;}
- ctx.drawImage(img,0,0,w,420,0,0,w,420);
- for(const b of bands)for(let i=0;i<b.src.length-1;i++){
-  ctx.drawImage(img,b.src[i],b.y,b.src[i+1]-b.src[i],b.h,b.dst[i],b.y,b.dst[i+1]-b.dst[i],b.h);
- }
- ctx.drawImage(img,0,560,w,h-560,0,560,w,h-560);
+// The obi knot and bells (above y=284) stay fixed. Warp only the
+// central hanging ribbon region, with stationary borders and a tapered seam.
+function ribbonSway(seconds,mood,level=0,pet=0,moving=true){
+ if(!moving||!Number.isFinite(seconds))return [0,0];
+ const gain=({sleeping:.22,sad:.5,thinking:.65,happy:1.2,surprised:1.15,affectionate:1.15})[mood]??1;
+ const l=Math.max(0,Math.min(1,Number(level)||0)),p=Math.max(0,Math.min(1,Number(pet)||0));
+ const amp=5.5*gain+1.2*l+1.1*p;
+ return [Math.sin(seconds*2-.8)*amp,Math.sin(seconds*2-1.45)*amp].map(n=>Math.max(-9,Math.min(9,n)));
 }
-function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],accessories=[0,0,0,0],sleeves=[0,0]){
+function ribbonBands(ribbons){
+ const s=[0,1].map(i=>Math.max(-9,Math.min(9,Number.isFinite(ribbons?.[i])?ribbons[i]:0)));
+ if(s.every(n=>Math.abs(n)<.02))return [];
+ const out=[];
+ for(let y=284;y<372;y+=8){
+  const h=Math.min(8,372-y),t=(y+h/2-284)/88;
+  const k=Math.pow(Math.sin(Math.PI*t),1.3);
+  // The right ribbon flares out toward its tip. Keep the surrounding
+  // kimono and the edges of the region fixed.
+  const a=218-6*t,b=244+3*t,c=275+12*t,d=302+8*t;
+  out.push({y,h,src:[0,a,b,c,d,512],dst:[0,a,b+s[0]*k,c+s[1]*k,d,512]});
+ }
+ return out;
+}
+function drawClothBody(ctx,img,sleeves,ribbons){
+ const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
+ const bands=hasCords(img)?[...ribbonBands(ribbons),...sleeveBands(sleeves)]:[];
+ let y=0;
+ for(const b of bands){
+  if(b.y>y)ctx.drawImage(img,0,y,w,b.y-y,0,y,w,b.y-y);
+  for(let i=0;i<b.src.length-1;i++){
+   ctx.drawImage(img,b.src[i],b.y,b.src[i+1]-b.src[i],b.h,b.dst[i],b.y,b.dst[i+1]-b.dst[i],b.h);
+  }
+  y=b.y+b.h;
+ }
+ if(y<h)ctx.drawImage(img,0,y,w,h-y,0,y,w,h-y);
+}
+function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],accessories=[0,0,0,0],sleeves=[0,0],ribbons=[0,0]){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(7,11);ctx.scale(.972,.972);
  for(let i=1;i<=3;i++){
@@ -212,7 +239,7 @@ function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],acc
  }
  const layered=img.naturalHeight===7680;
  const ha=layered?layeredHairAngles(hair,bangs):null;
- if(layered){drawSleeveBody(ctx,img,sleeves);drawHairLayer(ctx,img,0,ha[0]);drawHairLayer(ctx,img,1,ha[1]);}
+ if(layered){drawClothBody(ctx,img,sleeves,ribbons);drawHairLayer(ctx,img,0,ha[0]);drawHairLayer(ctx,img,1,ha[1]);}
  else drawHairBody(ctx,img,hair,bangs);
  if([3072,6144,7680].includes(img.naturalHeight)&&[4,5,6].includes(face))ctx.drawImage(img,face%2*w,Math.floor(face/2)*h,w,h,0,0,w,h);
  if([6144,7680].includes(img.naturalHeight)&&Number.isInteger(emotion)&&emotion>=8&&emotion<=15&&face!==5&&face!==6)ctx.drawImage(img,emotion%2*w,Math.floor(emotion/2)*h,w,h,0,0,w,h);
@@ -220,4 +247,4 @@ function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],acc
  if(hasAccessories(img))for(let i=0;i<4;i++)drawAccessoryLayer(ctx,img,i,accessories[i]);
  ctx.restore();
 }
-if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,hasCords,accessoryAngles,sleeveSway,sleeveBands,YV_PET_DURATION};
+if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,hasCords,accessoryAngles,sleeveSway,sleeveBands,ribbonSway,ribbonBands,YV_PET_DURATION};
