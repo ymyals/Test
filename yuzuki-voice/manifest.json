@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Yuzuki Voice (experimental)",
-  "version": "0.6.2",
+  "version": "0.6.3",
   "description": "ChatGPTの回答をローカルのIrodori-TTSで読み上げます。",
   "permissions": [
     "storage"
@@ -26,6 +26,7 @@
         "bridge.js",
         "head.js",
         "gesture.js",
+        "physics.js",
         "content.js"
       ],
       "run_at": "document_idle",
