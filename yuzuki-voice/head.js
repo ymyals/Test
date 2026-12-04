@@ -3,7 +3,8 @@
 // drawBody's 7px/11px translation and .972 scale.
 const YV_HEAD_RECT={x:72,y:0,w:288,h:258};
 const YV_HEAD_PIVOT=[239,174];
-const YV_GAZE_EYES=[[212,140,12,7.6],[259,134,12,7.6]];
+// Measured iris centers in the rendered canvas, not the unscaled atlas.
+const YV_GAZE_EYES=[[213.5,134.5,8.5,8],[260.5,128.5,8.5,8]];
 const yvClamp=(v,min,max)=>Math.max(min,Math.min(max,Number.isFinite(v)?v:0));
 function yvSmoothStep(t){t=yvClamp(t,0,1);return t*t*(3-2*t);}
 function headTarget(seconds,mood,level=0,pet=0,lookX=0){
@@ -21,8 +22,8 @@ function gazeTarget(pointer,rect){
  return [yvClamp((pointer.x-x)/Math.max(90,rect.width*.85),-1,1),yvClamp((pointer.y-y)/Math.max(100,rect.height*.55),-1,1)];
 }
 function gazeAllowed(face,emotion,mood,pet){
- // 8 is a smile with closed eyes; 15 is the sleepy half-eye overlay.
- return face!==5&&face!==6&&emotion!==8&&emotion!==15&&mood!=="sleeping"&&pet<.08;
+ // Expression overlays have different iris silhouettes; keep their original art.
+ return face!==5&&face!==6&&emotion===-1&&mood==="neutral"&&pet<.08;
 }
 function smoothHeadRig(previous,target,elapsed,headOn=true,gazeOn=true){
  const dt=yvClamp(elapsed,0,100),a=1-Math.exp(-dt/180),b=1-Math.exp(-dt/100);
@@ -54,17 +55,18 @@ function sampleRGBA(src,w,h,x,y,out,idx){
 }
 function warpGaze(src,w,h,gx,gy,emotion=-1){
  const xmove=yvClamp(gx,-1,1),ymove=yvClamp(gy,-1,1);
- if(!xmove&&!ymove)return src;
- const out=new Uint8ClampedArray(src);
- // Localized iris-texture warp with fixed eye contour, not a translated
- // eye rectangle. Narrow expressions use less vertical travel.
- const narrow=[9,11,12,13].includes(emotion),gain=narrow?.58:1;
- for(const [cx,cy,rx,ry0] of YV_GAZE_EYES){
-  const ry=ry0*(narrow?.72:1),ey=cy+(narrow?1:0);
-  for(let y=Math.ceil(ey-ry);y<=Math.floor(ey+ry);y++)for(let x=Math.ceil(cx-rx);x<=Math.floor(cx+rx);x++){
-   const d=((x-cx)/rx)**2+((y-ey)/ry)**2;if(d>=1)continue;
-   const k=(1-d)**1.5,lx=x-YV_HEAD_RECT.x,ly=y-YV_HEAD_RECT.y;
-   sampleRGBA(src,w,h,lx-xmove*3.2*k*gain,ly-ymove*1.6*k*gain,out,4*(ly*w+lx));
+ if((!xmove&&!ymove)||emotion!==-1)return src;
+ const out=new Uint8ClampedArray(src),sample=new Uint8ClampedArray(4);
+ // Use a constant translation of the iris texture, not a variable
+ // displacement field. Keep the lid and outer iris contour unchanged.
+ for(const [cx,cy,rx,ry] of YV_GAZE_EYES){
+  for(let y=Math.ceil(cy-ry);y<=Math.floor(cy+ry);y++)for(let x=Math.ceil(cx-rx);x<=Math.floor(cx+rx);x++){
+   const d=Math.hypot((x-cx)/rx,(y-cy)/ry);if(d>=1)continue;
+   const k=yvSmoothStep((1-d)/.4),lx=x-YV_HEAD_RECT.x,ly=y-YV_HEAD_RECT.y,idx=4*(ly*w+lx);
+   // The central area uses a rigid translation; only the opacity is
+   // feathered at the margin to preserve the silhouette.
+   sampleRGBA(src,w,h,lx-xmove*1.35,ly-ymove*.55,sample,0);
+   for(let c=0;c<4;c++)out[idx+c]=src[idx+c]*(1-k)+sample[c]*k;
   }
  }
  return out;
