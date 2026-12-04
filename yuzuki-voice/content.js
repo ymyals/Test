@@ -7,7 +7,7 @@
  const host=document.createElement("div");host.id="yuzuki-voice-panel";
  host.style.cssText="position:fixed;right:16px;bottom:100px;z-index:2147483646";
  const root=host.attachShadow({mode:"open"});
- root.innerHTML='<style>:host{font:13px system-ui,sans-serif;color:#222} .panel{width:248px;background:#f9f5ff;border:1px solid #b9a8ce;border-radius:14px;padding:10px;box-shadow:0 5px 20px #0003;color:#30243c} header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px} button,input,select{font:inherit;color:inherit;color-scheme:light} select,input[type=text]{background:#fff;color:#30243c} button{background:#fff;border:1px solid #c9b9db;border-radius:7px;padding:5px 8px;cursor:pointer} button:hover{background:#eee3fa} button:disabled{opacity:.5;cursor:default} label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:7px 0} input[type=range]{width:100px} input[type=text]{width:100px;border:1px solid #c9b9db;border-radius:5px;padding:4px} .buttons{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} #status{font-size:12px;overflow-wrap:anywhere;max-height:100px;overflow:auto;margin:6px 0;color:#614b75} .small{font-size:11px;color:#78688a} [hidden]{display:none!important}</style><div class="panel"><header>🦊 Yuzuki Voice 0.1.3 <button id="collapse" title="折りたたむ">−</button></header><div id="body"><div id="status" role="status">初期化中</div><div id="diag" class="small">回答検知: 確認中</div><label>自動読み上げ<input id="auto" type="checkbox"></label><label>感情判定<input id="emotion" type="checkbox"></label><label>音量 <output id="vol"></output><input id="volume" type="range" min="0" max="100"></label><label>再生速度<select id="speed"><option value="0.8">0.8</option><option value="0.9">0.9</option><option value="1">1.0</option><option value="1.1">1.1</option><option value="1.2">1.2</option></select></label><label>Steps<select id="steps"><option>4</option><option>6</option><option>8</option></select></label><label>音声ID<input id="voice" type="text" maxlength="64"></label><label>分割文字数<select id="chunk"><option>60</option><option>100</option><option>140</option></select></label><div class="buttons"><button id="play">最新を再生</button><button id="pause">一時停止</button><button id="stop">停止</button><button id="health">接続確認</button><button id="test">音声テスト</button><button id="selection">選択範囲を再生</button><button id="report">診断コピー</button></div><p class="small">音声生成先: 127.0.0.1:8088</p></div></div>';
+ root.innerHTML='<style>:host{font:13px system-ui,sans-serif;color:#222} .panel{width:248px;background:#f9f5ff;border:1px solid #b9a8ce;border-radius:14px;padding:10px;box-shadow:0 5px 20px #0003;color:#30243c} header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px} button,input,select{font:inherit;color:inherit;color-scheme:light} select,input[type=text]{background:#fff;color:#30243c} button{background:#fff;border:1px solid #c9b9db;border-radius:7px;padding:5px 8px;cursor:pointer} button:hover{background:#eee3fa} button:disabled{opacity:.5;cursor:default} label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:7px 0} input[type=range]{width:100px} input[type=text]{width:100px;border:1px solid #c9b9db;border-radius:5px;padding:4px} .buttons{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} #status{font-size:12px;overflow-wrap:anywhere;max-height:100px;overflow:auto;margin:6px 0;color:#614b75} .small{font-size:11px;color:#78688a} [hidden]{display:none!important}</style><div class="panel"><header>🦊 Yuzuki Voice 0.1.4 <button id="collapse" title="折りたたむ">−</button></header><div id="body"><div id="status" role="status">初期化中</div><div id="diag" class="small">回答検知: 確認中</div><label>自動読み上げ<input id="auto" type="checkbox"></label><label>感情判定<input id="emotion" type="checkbox"></label><label>音量 <output id="vol"></output><input id="volume" type="range" min="0" max="100"></label><label>再生速度<select id="speed"><option value="0.8">0.8</option><option value="0.9">0.9</option><option value="1">1.0</option><option value="1.1">1.1</option><option value="1.2">1.2</option></select></label><label>Steps<select id="steps"><option>4</option><option>6</option><option>8</option></select></label><label>音声ID<input id="voice" type="text" maxlength="64"></label><label>分割文字数<select id="chunk"><option>60</option><option>100</option><option>140</option></select></label><div class="buttons"><button id="play">最新を再生</button><button id="pause">一時停止</button><button id="stop">停止</button><button id="health">接続確認</button><button id="test">音声テスト</button><button id="selection">選択範囲を再生</button><button id="report">診断コピー</button></div><p class="small">音声生成先: 127.0.0.1:8088</p></div></div>';
  document.documentElement.append(host);
  const el=id=>root.getElementById(id);
  const status=s=>{el("status").textContent=s;};
@@ -17,7 +17,7 @@
  };
  const turnSelector='[data-testid^="conversation-turn-"],article,[data-turn-id]';
  const actionSelector='[data-testid="good-response-turn-action-button"],[data-testid="bad-response-turn-action-button"],[data-testid="read-aloud-turn-action-button"],[data-testid="regenerate-turn-action-button"],button[aria-label="Good response"],button[aria-label="Bad response"],button[aria-label="Read aloud"],button[aria-label="良い回答"],button[aria-label="悪い回答"],button[aria-label="読み上げ"]';
- let roots=[document],rootScanAt=0,detectionMode="none";
+ let roots=[document],rootScanAt=0,detectionMode="none", cachedAnswer=null, knownAtArm=new Set();
  const nodeIds=new WeakMap();let nextNodeId=0;
  function localId(node){if(!nodeIds.has(node))nodeIds.set(node,"local-"+(++nextNodeId));return nodeIds.get(node);}
  const contentHints="p,li,blockquote,pre,h1,h2,h3,h4,[data-message-content],[data-testid=message-content],.markdown,.prose";
@@ -63,7 +63,24 @@
   }
   return null;
  }
+ function talvtBody(turn){
+  if(!turn.closest("[data-turn-key],[data-virtualized-turn]")||!visible(turn))return null;
+  const children=Array.from(turn.children);
+  const toolbar=children.find(n=>n.matches(".turn-action-controls")||n.querySelector(".turn-action-controls"));
+  if(!toolbar)return null;
+  // Assistant-specific action exists even when toolbar is hidden until hover.
+  if(!toolbar.querySelector(actionSelector))return null;
+  const before=children.slice(0,children.indexOf(toolbar)).filter(n=>visible(n)&&!n.matches("[aria-hidden=true],span,button,form")&&!n.querySelector(".turn-action-controls"));
+  const bodies=before.filter(n=>n.matches("[data-spacing]")||n.querySelector(contentHints));
+  if(bodies.length===1)return bodies[0];
+  if(bodies.length>1){const spaced=bodies.filter(n=>n.matches("[data-spacing]"));if(spaced.length===1)return spaced[0];}
+  return null;
+ }
  function latest(role){
+  if(role==="assistant"){
+   const found=queryDeep("[data-talvt-turn-state]").map(talvtBody).filter(Boolean);
+   if(found.length){detectionMode="talvt";return found.at(-1);}
+  }
   const candidates=queryDeep(selectors[role]).filter(visible);
   if(candidates.length){
    if(role==="assistant")detectionMode="role";
@@ -106,7 +123,7 @@
   }
   for(const part of targets)copy.append(cloneVisible(part),"\n");
   const text=cleanText(copy.textContent.replace(/^\s*(ChatGPT said:?|ChatGPT\s*の(?:発言|回答)[:：]?)\s*/i,""));
-  return {id:node.getAttribute("data-message-id")||node.closest("[data-message-id]")?.getAttribute("data-message-id")||node.closest("[data-turn-id]")?.getAttribute("data-turn-id")||node.closest("[data-testid^='conversation-turn-']")?.getAttribute("data-testid")||localId(node),node,text};
+  return {id:node.getAttribute("data-message-id")||node.closest("[data-message-id]")?.getAttribute("data-message-id")||node.closest("[data-turn-key]")?.getAttribute("data-turn-key")||node.closest("[data-content-search-turn-key]")?.getAttribute("data-content-search-turn-key")||node.closest("[data-turn-id]")?.getAttribute("data-turn-id")||node.closest("[data-testid^='conversation-turn-']")?.getAttribute("data-testid")||localId(node),node,text};
  }
  function structuralInfo(n){
   return {tag:n.localName,
@@ -119,7 +136,7 @@
  function diagnostics(){
   scanRoots();
   return {
-   version:"0.1.3",mode:detectionMode,roots:roots.length,
+   version:"0.1.4",mode:detectionMode,roots:roots.length, talvt:queryDeep("[data-talvt-turn-state]").length, talvtBodies:queryDeep("[data-talvt-turn-state]").map(talvtBody).filter(Boolean).length,
    actionPaths:queryDeep(actionSelector).slice(-3).map(action=>{const chain=[];for(let n=action,i=0;n&&i<8;n=n.parentElement,i++){chain.push({node:structuralInfo(n),previous:n.previousElementSibling?structuralInfo(n.previousElementSibling):null});if(n.matches("main,body"))break;}return chain;}),
    assistant:queryDeep(selectors.assistant).length,user:queryDeep(selectors.user).length,
    turns:queryDeep(turnSelector).length,actions:queryDeep(actionSelector).length,
@@ -142,7 +159,7 @@
    if(k==="voice"&&!/^[a-zA-Z0-9_-]{1,64}$/.test(v)){status("音声IDが不正です");sync();return;}
    cfg[k]=v;sync();chrome.storage.local.set({yvSettings:cfg}).catch(e=>status(String(e)));
    if(playing){playing.volume=cfg.volume/100;playing.playbackRate=cfg.speed;}
-   if(k==="auto"){armed=false;handled=sig;lastAnswerId=snapshot(latest("assistant"))?.id||"";if(!v)stop(false);status(v?"自動読み上げON。次の回答を待っています":"自動読み上げOFF");}
+   if(k==="auto"){armed=false;handled=sig;knownAtArm.clear();lastAnswerId=snapshot(latest("assistant"))?.id||"";if(!v)stop(false);status(v?"自動読み上げON。次の回答を待っています":"自動読み上げOFF");}
   });
  }
  el("volume").addEventListener("input",()=>{el("vol").textContent=el("volume").value+"%";if(playing)playing.volume=Number(el("volume").value)/100;});
@@ -200,7 +217,7 @@
   }catch(e){if(my===token)status("エラー: "+e.message);}
   finally{if(my===token){phase="idle";el("pause").textContent="一時停止";}}
  }
- el("play").onclick=()=>{const s=snapshot(latest("assistant"));if(generating()){status("回答の生成完了後にお試しください");return;}if(!s?.text){status("回答を取得できません。「音声テスト」でAPIを確認してください");return;}handled=s.id+"|"+s.text;armed=false;speak(s.text);};
+ el("play").onclick=()=>{const live=snapshot(latest("assistant"));const s=live?.text?live:cachedAnswer;if(generating()){status("回答の生成完了後にお試しください");return;}if(!s?.text){status("回答を取得できません。「音声テスト」でAPIを確認してください");return;}handled=s.id+"|"+s.text;armed=false;speak(s.text);};
  el("test").onclick=()=>speak("ふふっ、音声テストなのじゃ。わしの声が聞こえておるかのう？");
  el("selection").addEventListener("pointerdown",e=>e.preventDefault());
  el("selection").onclick=()=>{const selected=window.getSelection()?.toString().trim();if(!selected){status("読み上げたい文章を先に選択してください");return;}speak(cleanText(selected));};
@@ -213,26 +230,37 @@
  el("stop").onclick=()=>{armed=false;stop();};
  el("health").onclick=async()=>{try{const r=await chrome.runtime.sendMessage({type:"yv-health"});status(r?.ok?"接続成功！":"接続失敗: "+(r?.error||"応答なし"));}catch(e){status("接続失敗: "+e.message);}};
  el("collapse").onclick=()=>{el("body").hidden=!el("body").hidden;el("collapse").textContent=el("body").hidden?"+":"−";};
+ function knownAnswers(){
+  return new Set(queryDeep("[data-turn-key]").map(n=>n.getAttribute("data-turn-key")).filter(Boolean));
+ }
+ function arm(current){
+  if(!cfg.auto||armed)return;
+  knownAtArm=knownAnswers();
+  if(current?.id)knownAtArm.add(current.id);
+  armed=true;pendingSince=Date.now();
+ }
  function tick(){
-  const now=Date.now(),s=snapshot(latest("assistant")),u=latest("user"),userKey=u?.getAttribute("data-message-id")||u?.closest("[data-turn-id]")?.getAttribute("data-turn-id")||u||null,g=generating();
-  const key=s?s.id+"|"+s.text:"";
-  el("diag").textContent="回答検知: "+(s?Array.from(s.text).length+"文字 ("+detectionMode+")":"なし")+" / "+(g?"回答生成中":armed?"次の回答待ち":cfg.auto?"自動ON":"自動OFF");
+  const now=Date.now(),live=snapshot(latest("assistant")),u=latest("user"),userKey=u?.getAttribute("data-message-id")||u?.closest("[data-turn-id]")?.getAttribute("data-turn-id")||u||null,g=generating();
   if(first||route!==location.pathname){
-   const preserve=!first&&(g||seenGenerating||armed)&&route==="/";
-   if(!first&&!preserve)stop(false);
-   route=location.pathname;first=false;baseline=key;lastUser=userKey;armed=g||preserve;seenGenerating=g;sig=key;changedAt=now;handled=preserve?"":key;lastAnswerId=s?.id||"";pendingSince=armed?now:0;return;
+   const preserve=!first&&armed&&route==="/";
+   if(!preserve){if(!first)stop(false);cachedAnswer=null;knownAtArm.clear();armed=false;}
+   route=location.pathname;first=false;lastUser=userKey;seenGenerating=g;
+   if(live?.text&&!preserve){cachedAnswer={id:live.id,text:live.text,mode:detectionMode};handled=live.id+"|"+live.text;}
+   sig=cachedAnswer?cachedAnswer.id+"|"+cachedAnswer.text:"";changedAt=now;return;
   }
   const newUser=!!userKey&&userKey!==lastUser;
-  const newAnswer=!!s?.id&&s.id!==lastAnswerId&&(!!lastAnswerId||armed);
-  if((g&&!seenGenerating)||newUser||newAnswer){
-   if(!armed){pendingSince=now;armed=true;}
-   if(phase!=="idle")stop(false);
+  if(cfg.auto&&(newUser||(g&&!seenGenerating))){
+   if(!armed){arm(cachedAnswer);if(phase!=="idle")stop(false);}
   }
   if(userKey)lastUser=userKey;
-  if(s?.id)lastAnswerId=s.id;
+  if(live?.text&&(!armed||!knownAtArm.has(live.id))){
+   cachedAnswer={id:live.id,text:live.text,mode:detectionMode};
+  }
+  const s=cachedAnswer,key=s?s.id+"|"+s.text:"";
   if(key!==sig){sig=key;changedAt=now;}
-  if(!baseline&&key&&!armed&&!g){baseline=key;handled=key;}
-  if(initialized&&cfg.auto&&armed&&!g&&s?.text&&key!==handled&&now-changedAt>2500&&now-pendingSince>2500&&phase==="idle"){
+  el("diag").textContent="回答検知: "+(s?Array.from(s.text).length+"文字 ("+s.mode+(live?.id===s.id?"":"/保持")+")":"なし")+" / "+(g?"回答生成中":armed?"次の回答待ち":cfg.auto?"自動ON":"自動OFF");
+  // Do not speak an older virtualized turn or a detached partial answer.
+  if(initialized&&cfg.auto&&armed&&!g&&live?.text&&s?.id===live.id&&key!==handled&&!knownAtArm.has(live.id)&&now-changedAt>1800&&now-pendingSince>1800&&phase==="idle"){
    handled=key;armed=false;speak(s.text);
   }
   seenGenerating=g;
@@ -240,9 +268,9 @@
  function armFromComposer(){
   if(!cfg.auto)return;
   const s=snapshot(latest("assistant"));
-  if(s)handled=s.id+"|"+s.text;
+  if(s?.text)handled=s.id+"|"+s.text;
   if(phase!=="idle")stop(false);
-  armed=true;pendingSince=Date.now();
+  armed=false;arm(s||cachedAnswer);
  }
  document.addEventListener("click",e=>{
   if(e.target instanceof Element&&e.target.closest('button[data-testid="send-button"],button[aria-label="Send prompt"],button[aria-label="Send message"],button[aria-label="メッセージを送信"],button[aria-label="送信"]'))armFromComposer();
@@ -251,5 +279,12 @@
   if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.target instanceof Element&&e.target.closest('#prompt-textarea,[contenteditable=true][role=textbox],textarea[data-testid="prompt-textarea"]'))armFromComposer();
  },true);
  function safeTick(){try{tick();}catch(e){el("diag").textContent="回答検知エラー: "+e.message;}}
+ let scheduled=false;
+ const observer=new MutationObserver(records=>{
+  if(!records.some(r=>r.target!==host&&!host.contains(r.target)))return;
+  if(scheduled)return;
+  scheduled=true;setTimeout(()=>{scheduled=false;safeTick();},150);
+ });
+ observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-talvt-turn-state","data-turn-key","aria-hidden"]});
  setInterval(safeTick,500);safeTick();
 })();
