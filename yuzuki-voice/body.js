@@ -175,7 +175,35 @@ function drawAccessoryLayer(ctx,img,index,degrees){
  ctx.save();ctx.translate(x,y);ctx.rotate(angle*Math.PI/180);ctx.translate(-x,-y);
  ctx.drawImage(img,1024,index*h,w,h,0,0,w,h);ctx.restore();
 }
-function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],accessories=[0,0,0,0]){
+// Localized deformation of the lower hanging sleeves, preserving the hands and center.
+function sleeveSway(seconds,mood,level=0,pet=0,moving=true){
+ if(!moving||!Number.isFinite(seconds))return [0,0];
+ const gain=({sleeping:.23,sad:.5,thinking:.65,happy:1.2,surprised:1.15,affectionate:1.15})[mood]??1;
+ const l=Math.max(0,Math.min(1,Number(level)||0)),p=Math.max(0,Math.min(1,Number(pet)||0));
+ const amp=7*gain+2*l+1.5*p;
+ return [Math.sin(seconds*1.65-.7)*amp,Math.sin(seconds*1.65-1.6)*amp].map(n=>Math.max(-12,Math.min(12,n)));
+}
+function sleeveBands(sleeves){
+ const shifts=[0,1].map(i=>Math.max(-12,Math.min(12,Number.isFinite(sleeves?.[i])?sleeves[i]:0)));
+ if(shifts.every(n=>Math.abs(n)<.02))return [];
+ const bands=[];
+ for(let y=420;y<560;y+=10){
+  const h=10,t=(y+h/2-420)/140,k=Math.pow(Math.sin(Math.PI*t/2),1.5);
+  const left=Math.round(156-32*t),right=Math.round(323+42*t);
+  bands.push({y,h,src:[0,82,left,right,400,512],dst:[0,82+shifts[0]*k,left,right,400+shifts[1]*k,512]});
+ }
+ return bands;
+}
+function drawSleeveBody(ctx,img,sleeves){
+ const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,bands=sleeveBands(sleeves);
+ if(!hasCords(img)||!bands.length){ctx.drawImage(img,0,0,w,h,0,0,w,h);return;}
+ ctx.drawImage(img,0,0,w,420,0,0,w,420);
+ for(const b of bands)for(let i=0;i<b.src.length-1;i++){
+  ctx.drawImage(img,b.src[i],b.y,b.src[i+1]-b.src[i],b.h,b.dst[i],b.y,b.dst[i+1]-b.dst[i],b.h);
+ }
+ ctx.drawImage(img,0,560,w,h-560,0,560,w,h-560);
+}
+function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],accessories=[0,0,0,0],sleeves=[0,0]){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(7,11);ctx.scale(.972,.972);
  for(let i=1;i<=3;i++){
@@ -184,7 +212,7 @@ function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],acc
  }
  const layered=img.naturalHeight===7680;
  const ha=layered?layeredHairAngles(hair,bangs):null;
- if(layered){ctx.drawImage(img,0,0,w,h,0,0,w,h);drawHairLayer(ctx,img,0,ha[0]);drawHairLayer(ctx,img,1,ha[1]);}
+ if(layered){drawSleeveBody(ctx,img,sleeves);drawHairLayer(ctx,img,0,ha[0]);drawHairLayer(ctx,img,1,ha[1]);}
  else drawHairBody(ctx,img,hair,bangs);
  if([3072,6144,7680].includes(img.naturalHeight)&&[4,5,6].includes(face))ctx.drawImage(img,face%2*w,Math.floor(face/2)*h,w,h,0,0,w,h);
  if([6144,7680].includes(img.naturalHeight)&&Number.isInteger(emotion)&&emotion>=8&&emotion<=15&&face!==5&&face!==6)ctx.drawImage(img,emotion%2*w,Math.floor(emotion/2)*h,w,h,0,0,w,h);
@@ -192,4 +220,4 @@ function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],acc
  if(hasAccessories(img))for(let i=0;i<4;i++)drawAccessoryLayer(ctx,img,i,accessories[i]);
  ctx.restore();
 }
-if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,hasCords,accessoryAngles,YV_PET_DURATION};
+if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,hasCords,accessoryAngles,sleeveSway,sleeveBands,YV_PET_DURATION};
