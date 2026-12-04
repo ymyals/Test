@@ -1,4 +1,4 @@
-# Yuzuki Voice v0.1.4 (実験版)
+# Yuzuki Voice v0.1.5 (実験版)
 
 ChatGPTのブラウザ画面で最新の回答を検知し、手元の Irodori-TTS-Server で音声化する Chrome Manifest V3 拡張です。OpenAI API は使いません。既存のChatGPTの会話をそのまま利用します。
 
@@ -50,3 +50,7 @@ Node.js があればフォルダ内で node --test core.test.cjs を実行でき
 ## 0.1.4 仮想スクロール画面対応
 
 診断で確認された data-talvt-turn-state / data-turn-key と turn-action-controls / data-spacing を優先します。ツールバーは非表示でも回答専用操作の存在で識別し、本文候補は同一ターンに限定します。直前の回答をメモリ保持し、MutationObserver と定期監視を併用します。自動再生は送信・生成検知後の新規ターンに限定します。実ブラウザでの統合テストは未実施です。
+
+## 0.1.5 本文判定の修正
+
+実機診断で確認された同一ターン内の直接の data-spacing と turn-action-controls を使用。仮想化された親や操作ボタンの表示状態で本文を除外しない。本文抽出時はコード・操作ボタン・非表示の子要素を除外。診断にターン直下の構造と抽出文字数を追加（本文やID値なし）。自動読み上げの既存ターン判定は完了済み回答を基準とする。
