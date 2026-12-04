@@ -1,0 +1,20 @@
+"use strict";
+const YV_BODY_WIDTH=512,YV_BODY_HEIGHT=768;
+const YV_BODY_PIVOTS=[[357,415],[172,82],[265,53]];
+function bodyAngles(seconds,mood,level=0,moving=true){
+ if(!moving)return [0,0,0];
+ const gain=({happy:1.25,affectionate:1.15,surprised:1.25,angry:.8,sad:.45,sleeping:.25,thinking:.65,shy:.75})[mood]??1;
+ const l=Math.max(0,Math.min(1,Number(level)||0));
+ const t=Number.isFinite(seconds)?seconds:0;
+ return [Math.sin(t*1.8)*2.1*gain,Math.sin(t*2.3)*1.45*gain+Math.sin(t*10)*l*.65,Math.sin(t*2.3+.9)*1.45*gain+Math.sin(t*10+.5)*l*.65].map(n=>Math.max(-3,Math.min(3,n)));
+}
+function drawBody(ctx,img,angles){
+ const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
+ ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(7,11);ctx.scale(.972,.972);
+ for(let i=1;i<=3;i++){
+  const [x,y]=YV_BODY_PIVOTS[i-1];ctx.save();ctx.translate(x,y);ctx.rotate(angles[i-1]*Math.PI/180);ctx.translate(-x,-y);
+  ctx.drawImage(img,i%2*w,Math.floor(i/2)*h,w,h,0,0,w,h);ctx.restore();
+ }
+ ctx.drawImage(img,0,0,w,h,0,0,w,h);ctx.restore();
+}
+if(typeof module!=="undefined")module.exports={bodyAngles,drawBody};
