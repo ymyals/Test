@@ -148,7 +148,8 @@ function drawHairLayer(ctx,img,index,degrees){
 // The third column holds four aligned accessory layers. The first two
 // columns remain identical in layout to the original hair atlas.
 // A transparent extra column identifies the cord atlas without changing cell coordinates.
-function hasArms(img){return img?.naturalWidth===1539&&img?.naturalHeight===7680;}
+function hasLegs(img){return img?.naturalWidth===1540&&img?.naturalHeight===7680;}
+function hasArms(img){return (img?.naturalWidth===1539&&img?.naturalHeight===7680)||hasLegs(img);}
 function hasCheekHair(img){return (img?.naturalWidth===1538&&img?.naturalHeight===7680)||hasArms(img);}
 function hasCords(img){return (img?.naturalWidth===1537&&img?.naturalHeight===7680)||hasCheekHair(img);}
 function hasAccessories(img){return (img?.naturalWidth===1536&&img?.naturalHeight===7680)||hasCords(img);}
@@ -299,7 +300,47 @@ function drawArmLayer(ctx,img,index,degrees,sleeves){
  }
  ctx.restore();
 }
-function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],accessories=[0,0,0,0],sleeves=[0,0],ribbons=[0,0],cheekHair=[0,0],arms=[0,0]){
+// The two knee-down layers meet the fixed upper leg at y=526.
+// Shear about that seam rather than rotate: no diagonal cut or gap at the knee.
+const YV_LEG_SEAM=526,YV_LEG_MAX=2.4;
+function legTarget(seconds,mood,age,level=0,pet=0){
+ const t=Number.isFinite(seconds)?seconds:0,a=Math.max(0,Number.isFinite(age)?age:0);
+ const p=Math.max(0,Math.min(1,Number(pet)||0)),l=Math.max(0,Math.min(1,Number(level)||0));
+ const pulse=(start,duration)=>{const u=(a-start)/duration;return u>0&&u<1?Math.sin(Math.PI*u)**2:0;};
+ let left=.1+.1*Math.sin(t*1.2),right=.1+.1*Math.sin(t*1.2+.9);
+ switch(mood){
+ case "happy":left+=2.1*pulse(0,.64);right+=2.1*pulse(.64,.58);break;
+ case "surprised":left+=1.4*pulse(0,.52);right+=2.2*pulse(0,.52);break;
+ case "angry":left+=2.2*pulse(0,.4)+1.7*pulse(.8,.4);right+=2.2*pulse(.4,.4);break;
+ case "affectionate":right+=1.2*pulse(0,.65);break;
+ case "thinking":left+=.4;break;
+ case "shy":case "sad":left*=.2;right*=.2;break;
+ case "sleeping":left=right=0;break;
+ }
+ if(mood!=="sleeping"){left+=.08*l;right+=.08*l;}
+ return [Math.max(0,Math.min(YV_LEG_MAX,left*(1-p))),-Math.max(0,Math.min(YV_LEG_MAX,right*(1-p)))];
+}
+function legStep(state,now,mood,level=0,pet=0,enabled=true){
+ if(!enabled||!Number.isFinite(now))return {mood:null,started:0,last:0,pose:[0,0]};
+ const valid=!!state&&state.mood!==null&&Number.isFinite(state.last)&&now>=state.last&&now-state.last<1000;
+ const started=valid&&state.mood===mood?state.started:now;
+ const target=legTarget(now/1000,mood,(now-started)/1000,level,pet);
+ const prev=valid?state.pose:[0,0],dt=valid?Math.min(100,now-state.last):33,a=1-Math.exp(-dt/75);
+ return {mood,started,last:now,pose:target.map((v,i)=>prev[i]+(v-prev[i])*a)};
+}
+function legMatrix(index,degrees){
+ const n=Number.isFinite(degrees)?degrees:0;
+ const angle=index===0?Math.max(0,Math.min(YV_LEG_MAX,n)):Math.max(-YV_LEG_MAX,Math.min(0,n));
+ const k=-Math.tan(angle*Math.PI/180),sy=1-Math.abs(angle)/YV_LEG_MAX*.014;
+ return [1,0,k,sy,-k*YV_LEG_SEAM,YV_LEG_SEAM*(1-sy)];
+}
+function drawLegLayer(ctx,img,index,degrees){
+ const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
+ ctx.save();ctx.transform(...legMatrix(index,degrees));
+ ctx.drawImage(img,1024,(8+index)*h,w,h,0,0,w,h);
+ ctx.restore();
+}
+function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],accessories=[0,0,0,0],sleeves=[0,0],ribbons=[0,0],cheekHair=[0,0],arms=[0,0],legs=[0,0]){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(7,11);ctx.scale(.972,.972);
  for(let i=1;i<=3;i++){
@@ -308,7 +349,7 @@ function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],acc
  }
  const layered=img.naturalHeight===7680;
  const ha=layered?layeredHairAngles(hair,bangs):null;
- if(layered){drawClothBody(ctx,img,sleeves,ribbons);if(hasArms(img))for(let i=0;i<2;i++)drawArmLayer(ctx,img,i,arms[i],sleeves);drawHairLayer(ctx,img,0,ha[0]);drawHairLayer(ctx,img,1,ha[1]);}
+ if(layered){if(hasLegs(img))for(let i=0;i<2;i++)drawLegLayer(ctx,img,i,legs[i]);drawClothBody(ctx,img,sleeves,ribbons);if(hasArms(img))for(let i=0;i<2;i++)drawArmLayer(ctx,img,i,arms[i],sleeves);drawHairLayer(ctx,img,0,ha[0]);drawHairLayer(ctx,img,1,ha[1]);}
  else drawHairBody(ctx,img,hair,bangs);
  if([3072,6144,7680].includes(img.naturalHeight)&&[4,5,6].includes(face))ctx.drawImage(img,face%2*w,Math.floor(face/2)*h,w,h,0,0,w,h);
  if([6144,7680].includes(img.naturalHeight)&&Number.isInteger(emotion)&&emotion>=8&&emotion<=15&&face!==5&&face!==6)ctx.drawImage(img,emotion%2*w,Math.floor(emotion/2)*h,w,h,0,0,w,h);
@@ -317,4 +358,4 @@ function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],acc
  if(hasAccessories(img))for(let i=0;i<4;i++)drawAccessoryLayer(ctx,img,i,accessories[i]);
  ctx.restore();
 }
-if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,hasCords,accessoryAngles,sleeveSway,sleeveBands,ribbonSway,ribbonBands,hasCheekHair,cheekHairAngles,hasArms,armTarget,armStep,YV_PET_DURATION};
+if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,hasCords,accessoryAngles,sleeveSway,sleeveBands,ribbonSway,ribbonBands,hasCheekHair,cheekHairAngles,hasArms,armTarget,armStep,hasLegs,legTarget,legStep,legMatrix,YV_PET_DURATION};
