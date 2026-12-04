@@ -83,10 +83,46 @@ function hairBands(hair){
  }
  return bands;
 }
-function drawHairBody(ctx,img,hair){
+// Measured against the 512x768 Yuzuki body cell. The region narrows
+// between the eyes at the fringe tips. All boundary coordinates stay fixed.
+function bangSway(seconds,mood,level=0,pet=0,moving=true){
+ if(!moving||!Number.isFinite(seconds))return [0,0,0];
+ const gain=({sleeping:.22,sad:.45,thinking:.6,happy:1,surprised:.95,affectionate:1.08})[mood]??.85;
+ const l=Math.max(0,Math.min(1,Number(level)||0)),p=Math.max(0,Math.min(1,Number(pet)||0));
+ const amp=2.4*gain+.45*l+.65*p,t=seconds*2.35;
+ return [Math.sin(t-.75)*amp,Math.sin(t)*amp*.65,Math.sin(t+.7)*amp*.85].map(v=>Math.max(-3.2,Math.min(3.2,v)));
+}
+function bangBands(bangs){
+ const shifts=[0,1,2].map(i=>Math.max(-3.2,Math.min(3.2,Number(bangs?.[i])||0)));
+ if(shifts.every(x=>Math.abs(x)<.02))return [];
+ const bands=[];
+ for(let y=56;y<120;y+=8){
+  const h=Math.min(8,120-y),mid=y+h/2;
+  const taper=Math.max(0,Math.min(1,(mid-96)/20));
+  const left=186+32*taper,right=272-26*taper;
+  const src=[left,left+(right-left)*.25,(left+right)/2,left+(right-left)*.75,right];
+  const weight=Math.pow(Math.sin(Math.PI*(mid-56)/64),1.4);
+  const dst=src.map((x,i)=>i===0||i===4?x:x+shifts[i-1]*weight);
+  bands.push({y,h,src,dst});
+ }
+ return bands;
+}
+function drawUpperBody(ctx,img,bangs,end){
+ const w=YV_BODY_WIDTH,bands=bangBands(bangs);
+ if(!bands.length){ctx.drawImage(img,0,0,w,end,0,0,w,end);return;}
+ ctx.drawImage(img,0,0,w,56,0,0,w,56);
+ for(const b of bands){
+  // Repartition the strip exactly once: contiguous source/destination edges,
+  // no duplicated semi-transparent pixels or gaps between moving locks.
+  const s=[0,...b.src,w],d=[0,...b.dst,w];
+  for(let i=0;i<s.length-1;i++)ctx.drawImage(img,s[i],b.y,s[i+1]-s[i],b.h,d[i],b.y,d[i+1]-d[i],b.h);
+ }
+ ctx.drawImage(img,0,120,w,end-120,0,120,w,end-120);
+}
+function drawHairBody(ctx,img,hair,bangs){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,bands=hairBands(hair);
- if(!bands.length){ctx.drawImage(img,0,0,w,h,0,0,w,h);return;}
- ctx.drawImage(img,0,0,w,180,0,0,w,180);
+ if(!bands.length){drawUpperBody(ctx,img,bangs,h);return;}
+ drawUpperBody(ctx,img,bangs,180);
  for(const b of bands){
   // Outside the selected hair regions the source/destination are identical.
   // Empty margins absorb the shift; never composite a second copy of the hair.
@@ -96,16 +132,16 @@ function drawHairBody(ctx,img,hair){
  }
  ctx.drawImage(img,0,350,w,h-350,0,350,w,h-350);
 }
-function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0]){
+function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0]){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(7,11);ctx.scale(.972,.972);
  for(let i=1;i<=3;i++){
   const [x,y]=YV_BODY_PIVOTS[i-1];ctx.save();ctx.translate(x,y);ctx.rotate(angles[i-1]*Math.PI/180);ctx.translate(-x,-y);
   ctx.drawImage(img,i%2*w,Math.floor(i/2)*h,w,h,0,0,w,h);ctx.restore();
  }
- drawHairBody(ctx,img,hair);
+ drawHairBody(ctx,img,hair,bangs);
  if([3072,6144].includes(img.naturalHeight)&&[4,5,6].includes(face))ctx.drawImage(img,face%2*w,Math.floor(face/2)*h,w,h,0,0,w,h);
  if(img.naturalHeight===6144&&Number.isInteger(emotion)&&emotion>=8&&emotion<=15&&face!==5&&face!==6)ctx.drawImage(img,emotion%2*w,Math.floor(emotion/2)*h,w,h,0,0,w,h);
  ctx.restore();
 }
-if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,YV_PET_DURATION};
+if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,YV_PET_DURATION};
