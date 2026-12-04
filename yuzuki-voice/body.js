@@ -147,7 +147,10 @@ function drawHairLayer(ctx,img,index,degrees){
 }
 // The third column holds four aligned accessory layers. The first two
 // columns remain identical in layout to the original hair atlas.
-function hasAccessories(img){return img?.naturalWidth===1536&&img?.naturalHeight===7680;}
+// A transparent extra column identifies the cord atlas without changing cell coordinates.
+function hasCords(img){return img?.naturalWidth===1537&&img?.naturalHeight===7680;}
+function hasAccessories(img){return (img?.naturalWidth===1536&&img?.naturalHeight===7680)||hasCords(img);}
+const YV_CORD_PIVOTS=[[170,441],[317,439]];
 const YV_ACCESSORY_PIVOTS=[[162,148],[309,137],[145,531],[337,531]];
 function accessoryAngles(seconds,mood,level=0,pet=0,moving=true){
  if(!moving||!Number.isFinite(seconds))return [0,0,0,0];
@@ -164,8 +167,11 @@ function accessoryAngles(seconds,mood,level=0,pet=0,moving=true){
  ].map((n,i)=>Math.max(-YV_ACCESSORY_LIMITS[i],Math.min(YV_ACCESSORY_LIMITS[i],n)));
 }
 function drawAccessoryLayer(ctx,img,index,degrees){
- const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,[x,y]=YV_ACCESSORY_PIVOTS[index];
- const limit=YV_ACCESSORY_LIMITS[index],angle=Math.max(-limit,Math.min(limit,Number.isFinite(degrees)?degrees:0));
+ const cord=hasCords(img)&&index>=2;
+ const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,[x,y]=cord?YV_CORD_PIVOTS[index-2]:YV_ACCESSORY_PIVOTS[index];
+ // Longer pendulums travel farther at the same angle. Limit their swing
+ // and preserve the previous response curve for the original shorter layers.
+ const limit=cord?5.5:YV_ACCESSORY_LIMITS[index],angle=Math.max(-limit,Math.min(limit,(Number.isFinite(degrees)?degrees:0)*(cord?.78:1)));
  ctx.save();ctx.translate(x,y);ctx.rotate(angle*Math.PI/180);ctx.translate(-x,-y);
  ctx.drawImage(img,1024,index*h,w,h,0,0,w,h);ctx.restore();
 }
@@ -186,4 +192,4 @@ function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],acc
  if(hasAccessories(img))for(let i=0;i<4;i++)drawAccessoryLayer(ctx,img,i,accessories[i]);
  ctx.restore();
 }
-if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,accessoryAngles,YV_PET_DURATION};
+if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,hasCords,accessoryAngles,YV_PET_DURATION};
