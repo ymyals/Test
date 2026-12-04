@@ -7,10 +7,34 @@
  const host=document.createElement("div");host.id="yuzuki-voice-panel";
  host.style.cssText="position:fixed;right:16px;bottom:100px;z-index:2147483646";
  const root=host.attachShadow({mode:"open"});
- root.innerHTML='<style>:host{font:13px system-ui,sans-serif;color:#222} .panel{width:248px;max-height:calc(100dvh - 125px);overflow:auto;box-sizing:border-box;background:#f9f5ff;border:1px solid #b9a8ce;border-radius:14px;padding:10px;box-shadow:0 5px 20px #0003;color:#30243c} header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px} button,input,select{font:inherit;color:inherit;color-scheme:light} select,input[type=text]{background:#fff;color:#30243c} button{background:#fff;border:1px solid #c9b9db;border-radius:7px;padding:5px 8px;cursor:pointer} button:hover{background:#eee3fa} button:disabled{opacity:.5;cursor:default} label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:7px 0} input[type=range]{width:100px} input[type=text]{width:100px;border:1px solid #c9b9db;border-radius:5px;padding:4px} .buttons{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} #status{font-size:12px;overflow-wrap:anywhere;max-height:100px;overflow:auto;margin:6px 0;color:#614b75} .small{font-size:11px;color:#78688a} #mascotDock{position:fixed;z-index:2147483645;touch-action:none;user-select:none;text-align:center;box-sizing:border-box;padding:6px;border-radius:18px;background:#f9f5fff0;border:1px solid #b9a8ce;box-shadow:0 5px 18px #0003;} #mascotDock[data-fullbody=true]{background:transparent;border-color:transparent;box-shadow:none;} #mascotDock[data-fullbody=true] #avatarMood,#mascotDock[data-fullbody=true] #mascotBubble{display:table;margin:auto;background:#f9f5fff0;border-radius:8px;padding:2px 6px;} #mascotDock[data-fullbody=true] #mascotBubble[hidden]{display:none!important;} #mascotDock #avatarCanvas{cursor:grab;touch-action:none;} #mascotDock[data-dragging=true] #avatarCanvas{cursor:grabbing;animation:none!important;transform:none!important;} #mascotDock #avatarWrap{margin:0!important;} #mascotBubble{max-width:100%;font-size:12px;overflow-wrap:anywhere;color:#614b75;padding:4px 2px;} #mascotTools{display:flex;justify-content:center;gap:4px;margin-top:3px;} #mascotTools button{padding:3px 6px;font-size:11px;} #avatarCanvas{transform-origin:50% 85%;} #avatarWrap[data-motion=voice] #avatarCanvas{animation:none;transform:translateY(calc(var(--yv-level,0) * -3px)) scale(calc(1 + var(--yv-level,0) * .015));transition:transform 70ms linear}  #avatarWrap[data-motion=idle] #avatarCanvas{animation:yv-breathe 4s ease-in-out infinite} #avatarWrap[data-motion=talking] #avatarCanvas{animation:yv-talk .8s ease-in-out infinite} #avatarWrap[data-motion=sleeping] #avatarCanvas{animation:yv-sleep 5s ease-in-out infinite} @keyframes yv-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}} @keyframes yv-talk{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(.5deg)}} @keyframes yv-sleep{0%,100%{transform:translateY(0)}50%{transform:translateY(1px) scale(.992)}} @media(prefers-reduced-motion:reduce){#avatarCanvas{animation:none!important;transform:none!important}} [hidden]{display:none!important}</style><div class="panel"><header>🦊 Yuzuki Voice 0.4.6 <button id="collapse" title="折りたたむ">−</button></header><div id="body"><div id="avatarInline"><div id="avatarWrap" hidden style="text-align:center;margin:4px 0 8px"><canvas id="avatarCanvas" width="180" height="180" role="img" aria-label="雪月" style="width:144px;height:144px;border-radius:16px;display:block;margin:auto;border:1px solid #d9c8e8"></canvas><div id="avatarMood" class="small" style="margin-top:3px">通常</div></div></div><div id="status" role="status">初期化中</div><div id="diag" class="small">回答検知: 確認中</div><details><summary>読み上げ対象プレビュー</summary><div id="preview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;font-size:12px"></div></details><label>自動読み上げ<input id="auto" type="checkbox"></label><label>感情判定<input id="emotion" type="checkbox"></label><label>雪月の表情表示<input id="avatar" type="checkbox"></label><label>待機・会話アニメ<input id="avatarMotion" type="checkbox"></label><label>音声連動・瞬き<input id="lipSync" type="checkbox"></label><label>独立マスコット<input id="mascot" type="checkbox"></label><label>全身マスコット<input id="fullBody" type="checkbox"></label><label>頭なで反応<input id="petting" type="checkbox"></label><label>髪の揺れ（前髪・横髪）<input id="hairMotion" type="checkbox"></label><div class="small">全身表示の頭の上で、クリックせずにマウスを左右に往復。</div><div class="buttons"><button id="bodyImport">全身素材を読み込む</button><button id="bodyRemove" hidden>全身素材を解除</button><input id="bodyFile" type="file" accept="image/png" hidden></div><label>表示サイズ<select id="mascotSize"><option value="144">小</option><option value="200">中</option><option value="260">大</option></select></label><div class="buttons"><button id="mascotReset">表示位置を戻す</button></div><div id="avatarDetail" class="small" style="text-align:center"></div><div class="buttons"><button id="avatarImport">表情画像を読み込む</button><button id="avatarRemove" hidden>既定画像に戻す</button><input id="avatarFile" type="file" accept="image/png" hidden></div><label>音量 <output id="vol"></output><input id="volume" type="range" min="0" max="100"></label><label>再生速度<select id="speed"><option value="0.8">0.8</option><option value="0.9">0.9</option><option value="1">1.0</option><option value="1.1">1.1</option><option value="1.2">1.2</option></select></label><label>Steps<select id="steps"><option>4</option><option>6</option><option>8</option></select></label><label>音声ID<input id="voice" type="text" maxlength="64"></label><label>分割文字数<select id="chunk"><option>60</option><option>100</option><option>140</option></select></label><div class="buttons"><button id="play">最新を再生</button><button id="pause">一時停止</button><button id="stop">停止</button><button id="health">接続確認</button><button id="test">音声テスト</button><button id="selection">選択範囲を再生</button><button id="report">診断コピー</button></div><p class="small">音声生成先: 127.0.0.1:8088</p></div></div><div id="mascotDock" hidden><div id="mascotBubble" hidden></div><div id="mascotTools"><button id="mascotSettings" title="設定を開く・閉じる">設定</button><button id="mascotPlay">再生</button><button id="mascotStop">停止</button></div></div>';
+ root.innerHTML='<style>:host{font:13px system-ui,sans-serif;color:#222} .panel{width:248px;max-height:calc(100dvh - 125px);overflow:auto;box-sizing:border-box;background:#f9f5ff;border:1px solid #b9a8ce;border-radius:14px;padding:10px;box-shadow:0 5px 20px #0003;color:#30243c} header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px} button,input,select{font:inherit;color:inherit;color-scheme:light} select,input[type=text]{background:#fff;color:#30243c} button{background:#fff;border:1px solid #c9b9db;border-radius:7px;padding:5px 8px;cursor:pointer} button:hover{background:#eee3fa} button:disabled{opacity:.5;cursor:default} label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:7px 0} input[type=range]{width:100px} input[type=text]{width:100px;border:1px solid #c9b9db;border-radius:5px;padding:4px} .buttons{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} #status{font-size:12px;overflow-wrap:anywhere;max-height:100px;overflow:auto;margin:6px 0;color:#614b75} .small{font-size:11px;color:#78688a} #mascotDock{position:fixed;z-index:2147483645;touch-action:none;user-select:none;text-align:center;box-sizing:border-box;padding:6px;border-radius:18px;background:#f9f5fff0;border:1px solid #b9a8ce;box-shadow:0 5px 18px #0003;} #mascotDock[data-fullbody=true]{background:transparent;border-color:transparent;box-shadow:none;} #mascotDock[data-fullbody=true] #avatarMood,#mascotDock[data-fullbody=true] #mascotBubble{display:table;margin:auto;background:#f9f5fff0;border-radius:8px;padding:2px 6px;} #mascotDock[data-fullbody=true] #mascotBubble[hidden]{display:none!important;} #mascotDock #avatarCanvas{cursor:grab;touch-action:none;} #mascotDock[data-dragging=true] #avatarCanvas{cursor:grabbing;animation:none!important;transform:none!important;} #mascotDock #avatarWrap{margin:0!important;} #mascotBubble{max-width:100%;font-size:12px;overflow-wrap:anywhere;color:#614b75;padding:4px 2px;} #mascotTools{display:flex;justify-content:center;gap:4px;margin-top:3px;} #mascotTools button{padding:3px 6px;font-size:11px;} #avatarCanvas{transform-origin:50% 85%;} #avatarWrap[data-motion=voice] #avatarCanvas{animation:none;transform:translateY(calc(var(--yv-level,0) * -3px)) scale(calc(1 + var(--yv-level,0) * .015));transition:transform 70ms linear}  #avatarWrap[data-motion=idle] #avatarCanvas{animation:yv-breathe 4s ease-in-out infinite} #avatarWrap[data-motion=talking] #avatarCanvas{animation:yv-talk .8s ease-in-out infinite} #avatarWrap[data-motion=sleeping] #avatarCanvas{animation:yv-sleep 5s ease-in-out infinite} @keyframes yv-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}} @keyframes yv-talk{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(.5deg)}} @keyframes yv-sleep{0%,100%{transform:translateY(0)}50%{transform:translateY(1px) scale(.992)}} @media(prefers-reduced-motion:reduce){#avatarCanvas{animation:none!important;transform:none!important}} [hidden]{display:none!important}</style><div class="panel"><header>🦊 Yuzuki Voice 0.4.7 <button id="collapse" title="折りたたむ">−</button></header><div id="body"><div id="avatarInline"><div id="avatarWrap" hidden style="text-align:center;margin:4px 0 8px"><canvas id="avatarCanvas" width="180" height="180" role="img" aria-label="雪月" style="width:144px;height:144px;border-radius:16px;display:block;margin:auto;border:1px solid #d9c8e8"></canvas><div id="avatarMood" class="small" style="margin-top:3px">通常</div></div></div><button id="reloadPage" hidden style="margin-bottom:6px">ページを再読み込み</button><div id="status" role="status">初期化中</div><div id="diag" class="small">回答検知: 確認中</div><details><summary>読み上げ対象プレビュー</summary><div id="preview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;font-size:12px"></div></details><label>自動読み上げ<input id="auto" type="checkbox"></label><label>感情判定<input id="emotion" type="checkbox"></label><label>雪月の表情表示<input id="avatar" type="checkbox"></label><label>待機・会話アニメ<input id="avatarMotion" type="checkbox"></label><label>音声連動・瞬き<input id="lipSync" type="checkbox"></label><label>独立マスコット<input id="mascot" type="checkbox"></label><label>全身マスコット<input id="fullBody" type="checkbox"></label><label>頭なで反応<input id="petting" type="checkbox"></label><label>髪の揺れ（前髪・横髪）<input id="hairMotion" type="checkbox"></label><div class="small">全身表示の頭の上で、クリックせずにマウスを左右に往復。</div><div class="buttons"><button id="bodyImport">全身素材を読み込む</button><button id="bodyRemove" hidden>全身素材を解除</button><input id="bodyFile" type="file" accept="image/png" hidden></div><label>表示サイズ<select id="mascotSize"><option value="144">小</option><option value="200">中</option><option value="260">大</option></select></label><div class="buttons"><button id="mascotReset">表示位置を戻す</button></div><div id="avatarDetail" class="small" style="text-align:center"></div><div class="buttons"><button id="avatarImport">表情画像を読み込む</button><button id="avatarRemove" hidden>既定画像に戻す</button><input id="avatarFile" type="file" accept="image/png" hidden></div><label>音量 <output id="vol"></output><input id="volume" type="range" min="0" max="100"></label><label>再生速度<select id="speed"><option value="0.8">0.8</option><option value="0.9">0.9</option><option value="1">1.0</option><option value="1.1">1.1</option><option value="1.2">1.2</option></select></label><label>Steps<select id="steps"><option>4</option><option>6</option><option>8</option></select></label><label>音声ID<input id="voice" type="text" maxlength="64"></label><label>分割文字数<select id="chunk"><option>60</option><option>100</option><option>140</option></select></label><div class="buttons"><button id="play">最新を再生</button><button id="pause">一時停止</button><button id="stop">停止</button><button id="health">接続確認</button><button id="test">音声テスト</button><button id="selection">選択範囲を再生</button><button id="report">診断コピー</button></div><p class="small">音声生成先: 127.0.0.1:8088</p></div></div><div id="mascotDock" hidden><div id="mascotBubble" hidden></div><div id="mascotTools"><button id="mascotSettings" title="設定を開く・閉じる">設定</button><button id="mascotPlay">再生</button><button id="mascotStop">停止</button></div></div>';
  document.documentElement.append(host);
  const el=id=>root.getElementById(id);
- const status=s=>{el("status").textContent=s;};
+ let contextLost=false,watchTimer=null;
+ const status=s=>{el("status").textContent=contextLost?YV_RELOAD_MESSAGE:s;};
+ el("reloadPage").onclick=()=>location.reload();
+ function markContextLost(){
+  if(contextLost)return;
+  contextLost=true;initialized=false;armed=false;token++;phase="idle";
+  if(resumeGate){resumeGate(false);resumeGate=null;}
+  if(playing){const audio=playing;playing=null;audio.pause();audio.dispatchEvent(new Event("yv-stop"));}
+  envelope=null;mouthOpen=false;level=0;blinkUntil=0;
+  if(faceRAF){cancelAnimationFrame(faceRAF);faceRAF=0;}
+  if(watchTimer!==null){clearInterval(watchTimer);watchTimer=null;}
+  observer.disconnect();
+  for(const id of ["play","pause","stop","test","health","selection","mascotPlay","mascotStop","avatarImport","avatarRemove","bodyImport","bodyRemove","mascotReset",...Object.keys(defaults)])el(id).disabled=true;
+  el("reloadPage").hidden=false;
+  el("diag").textContent="拡張機能との通信が無効になりました";
+  status(YV_RELOAD_MESSAGE);
+ }
+ function runtimeReady(){
+  if(contextLost)return false;
+  if(!yvRuntimeAvailable(globalThis.chrome)){markContextLost();return false;}
+  return true;
+ }
+ function sendRuntime(message){return yvBridgeCall(globalThis.chrome,api=>api.runtime.sendMessage(message),markContextLost);}
+ function storageCall(method,...args){return yvBridgeCall(globalThis.chrome,api=>api.storage.local[method](...args),markContextLost);}
+
  let mascotPosition=null,mascotPositionLoaded=false,mascotDrag=null,mascotReactionUntil=0,mascotReaction="happy",mascotBubbleText="",mascotBubbleUntil=0;
  const dock=el("mascotDock"),avatarCanvas=el("avatarCanvas");
  avatarCanvas.tabIndex=0;avatarCanvas.setAttribute("title","クリックで反応、ドラッグで移動。全身表示では頭を左右になでると反応");
@@ -22,7 +46,7 @@
   dock.style.left=p.x+"px";dock.style.top=p.y+"px";
  }
  function saveMascotPosition(){
-  chrome.storage.local.set({yvMascotPosition:mascotPosition}).catch(()=>{});
+  storageCall("set",{yvMascotPosition:mascotPosition}).catch(()=>{});
  }
  function layoutMascot(){
   const wrap=el("avatarWrap"),detached=!!cfg.mascot;
@@ -82,7 +106,7 @@
  el("mascotPlay").onclick=()=>el("play").click();
  el("mascotStop").onclick=()=>el("stop").click();
  window.addEventListener("resize",()=>{layoutMascot();ensureFaceLoop();});
- chrome.storage.local.get("yvMascotPosition").then(v=>{
+ storageCall("get","yvMascotPosition").then(v=>{
   if(mascotPositionLoaded)return;
   mascotPositionLoaded=true;
   const p=v.yvMascotPosition;
@@ -126,12 +150,12 @@
   const file=el("bodyFile").files?.[0];el("bodyFile").value="";if(!file)return;
   const seq=++bodyLoadSeq;
   try{if(file.size>1400000)throw Error("全身用PNGは1.4MB以下です");const data=await readAtlas(file),img=await loadBody(data);if(seq!==bodyLoadSeq)return;
-   await chrome.storage.local.set({yvBodyAtlas:data});if(seq!==bodyLoadSeq)return;bodyImage=img;cfg.fullBody=true;el("fullBody").checked=true;refreshBody();await chrome.storage.local.set({yvSettings:cfg});status("全身素材を読み込みました");
+   await storageCall("set",{yvBodyAtlas:data});if(seq!==bodyLoadSeq)return;bodyImage=img;cfg.fullBody=true;el("fullBody").checked=true;refreshBody();await storageCall("set",{yvSettings:cfg});status("全身素材を読み込みました");
   }catch(e){if(seq===bodyLoadSeq)status("全身画像エラー: "+e.message);}
  };
- el("bodyRemove").onclick=async()=>{const seq=++bodyLoadSeq;try{await chrome.storage.local.remove("yvBodyAtlas");if(seq!==bodyLoadSeq)return;bodyImage=null;refreshBody();status("従来の表情表示に戻しました");}catch(e){status("全身素材解除エラー: "+e.message);}};
+ el("bodyRemove").onclick=async()=>{const seq=++bodyLoadSeq;try{await storageCall("remove","yvBodyAtlas");if(seq!==bodyLoadSeq)return;bodyImage=null;refreshBody();status("従来の表情表示に戻しました");}catch(e){status("全身素材解除エラー: "+e.message);}};
  const initialBodySeq=bodyLoadSeq;
- chrome.storage.local.get("yvBodyAtlas").then(async v=>{if(!v.yvBodyAtlas)return;const img=await loadBody(v.yvBodyAtlas);if(bodyLoadSeq!==initialBodySeq)return;bodyImage=img;refreshBody();}).catch(()=>{});
+ storageCall("get","yvBodyAtlas").then(async v=>{if(!v.yvBodyAtlas)return;const img=await loadBody(v.yvBodyAtlas);if(bodyLoadSeq!==initialBodySeq)return;bodyImage=img;refreshBody();}).catch(()=>{});
  const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
  function avatarCell(mood){
   const [index,label]=avatarFaces[mood]||avatarFaces.neutral;
@@ -178,7 +202,7 @@
   avatarRendered=key;
  }
  function faceLoop(now){
-  faceRAF=0;
+  faceRAF=0;if(contextLost)return;
   if(!cfg.avatar||!cfg.avatarMotion||(!useFullBody()&&(!cfg.lipSync||!atlasImage))||document.hidden||!mascotVisible()||reducedMotion.matches){level=0;mouthOpen=false;blinkUntil=0;renderAvatar();return;}
   const active=!!(playing&&!playing.paused&&!playing.ended);
   level=active?speechLevel(envelope,playing.currentTime):0;
@@ -192,6 +216,7 @@
   if(useFullBody()||active||atlasImage?.naturalHeight===2160)faceRAF=requestAnimationFrame(faceLoop);
  }
  function ensureFaceLoop(){
+  if(contextLost)return;
   if(!faceRAF&&cfg.avatar&&cfg.avatarMotion&&(useFullBody()||cfg.lipSync&&atlasImage)&&!document.hidden&&mascotVisible()&&!reducedMotion.matches&&(useFullBody()||atlasImage?.naturalHeight===2160||playing&&!playing.paused&&!playing.ended))faceRAF=requestAnimationFrame(faceLoop);
  }
  function resetFaceAudio(){envelope=null;level=0;mouthOpen=false;renderAvatar();}
@@ -222,7 +247,7 @@
   try{
    const data=await readAtlas(file),img=await loadAtlas(data);
    if(seq!==avatarLoadSeq)return;
-   await chrome.storage.local.set({yvAvatarAtlas:data});
+   await storageCall("set",{yvAvatarAtlas:data});
    if(seq!==avatarLoadSeq)return;
    atlasImage=img;avatarSource="custom";avatarRendered="";avatarIdle();status("雪月の表情画像を読み込みました");
   }catch(e){if(seq===avatarLoadSeq)status("画像エラー: "+e.message);}
@@ -240,13 +265,13 @@
  el("avatarRemove").onclick=async()=>{
   const seq=++avatarLoadSeq;
   try{
-   await chrome.storage.local.remove("yvAvatarAtlas");
+   await storageCall("remove","yvAvatarAtlas");
    const ok=await useDefaultAtlas(seq);
    if(seq===avatarLoadSeq)status(ok?"既定の表情画像に戻しました":"既定画像がありません。表情画像を読み込んでください");
   }catch(e){if(seq===avatarLoadSeq)status("画像解除エラー: "+e.message);}
  };
  const initialAtlasSeq=avatarLoadSeq;
- chrome.storage.local.get("yvAvatarAtlas").then(async v=>{
+ storageCall("get","yvAvatarAtlas").then(async v=>{
   if(v.yvAvatarAtlas){
    try{
     const img=await loadAtlas(v.yvAvatarAtlas);
@@ -385,7 +410,7 @@
  function diagnostics(){
   scanRoots();
   return {
-   version:"0.4.6",layeredHair:bodyImage?.naturalHeight===7680,bangMotion:cfg.hairMotion,petting:cfg.petting,hairMotion:cfg.hairMotion,petDurationMs:YV_PET_DURATION,fullBody:useFullBody(),fullBodyFace:bodyImage?.naturalHeight>=3072,fullBodyEmotions:bodyImage?.naturalHeight>=6144,mascot:cfg.mascot,mascotSize:cfg.mascotSize,avatarLoaded:!!atlasImage,avatarSource,avatarState,animatedAtlas:atlasImage?.naturalHeight===2160,lipSync:cfg.lipSync,envelopeWindows:envelope?.values.length||0,prefetch:true,spokenCount:spokenIds.size,promptEchoRemoved:lastEchoRemoved,mode:detectionMode,roots:roots.length, directSpacing:queryDeep(directBodySelector).length, directChecks:queryDeep(directBodySelector).slice(-5).map(n=>({spacingSiblings:Array.from(n.parentElement.children).filter(c=>c.hasAttribute("data-spacing")).length,toolbarSiblings:Array.from(n.parentElement.children).filter(c=>c.classList.contains("turn-action-controls")).length,toolbarActions:Array.from(n.parentElement.children).filter(c=>c.classList.contains("turn-action-controls")).reduce((sum,c)=>sum+c.querySelectorAll(actionSelector).length,0),renderedLength:(n.innerText||"").length,extractedLength:snapshot(n)?.text?.length||0})), actionBodies:confirmedBodies().length, actionChecks:queryDeep(actionSelector).slice(-6).map(n=>({toolbar:!!n.closest(".turn-action-controls"),turn:!!n.closest("[data-talvt-turn-state]"),owner:!!n.closest("[data-turn-key]"),body:!!bodyFromAction(n),extractedLength:snapshot(bodyFromAction(n))?.text?.length||0})), keyedTurns:keyedTurns().length, latestLength:latestSnapshot()?.text?.length||0, talvt:queryDeep("[data-talvt-turn-state]").length, talvtBodies:queryDeep("[data-talvt-turn-state]").map(talvtBody).filter(Boolean).length,
+   version:"0.4.7",runtimeAvailable:yvRuntimeAvailable(globalThis.chrome),contextLost,layeredHair:bodyImage?.naturalHeight===7680,bangMotion:cfg.hairMotion,petting:cfg.petting,hairMotion:cfg.hairMotion,petDurationMs:YV_PET_DURATION,fullBody:useFullBody(),fullBodyFace:bodyImage?.naturalHeight>=3072,fullBodyEmotions:bodyImage?.naturalHeight>=6144,mascot:cfg.mascot,mascotSize:cfg.mascotSize,avatarLoaded:!!atlasImage,avatarSource,avatarState,animatedAtlas:atlasImage?.naturalHeight===2160,lipSync:cfg.lipSync,envelopeWindows:envelope?.values.length||0,prefetch:true,spokenCount:spokenIds.size,promptEchoRemoved:lastEchoRemoved,mode:detectionMode,roots:roots.length, directSpacing:queryDeep(directBodySelector).length, directChecks:queryDeep(directBodySelector).slice(-5).map(n=>({spacingSiblings:Array.from(n.parentElement.children).filter(c=>c.hasAttribute("data-spacing")).length,toolbarSiblings:Array.from(n.parentElement.children).filter(c=>c.classList.contains("turn-action-controls")).length,toolbarActions:Array.from(n.parentElement.children).filter(c=>c.classList.contains("turn-action-controls")).reduce((sum,c)=>sum+c.querySelectorAll(actionSelector).length,0),renderedLength:(n.innerText||"").length,extractedLength:snapshot(n)?.text?.length||0})), actionBodies:confirmedBodies().length, actionChecks:queryDeep(actionSelector).slice(-6).map(n=>({toolbar:!!n.closest(".turn-action-controls"),turn:!!n.closest("[data-talvt-turn-state]"),owner:!!n.closest("[data-turn-key]"),body:!!bodyFromAction(n),extractedLength:snapshot(bodyFromAction(n))?.text?.length||0})), keyedTurns:keyedTurns().length, latestLength:latestSnapshot()?.text?.length||0, talvt:queryDeep("[data-talvt-turn-state]").length, talvtBodies:queryDeep("[data-talvt-turn-state]").map(talvtBody).filter(Boolean).length,
    talvtChecks:queryDeep("[data-talvt-turn-state]").slice(-5).map(t=>({owner:!!t.closest("[data-turn-key],[data-virtualized-turn]"),connected:t.isConnected,children:Array.from(t.children).map(n=>({tag:n.localName,spacing:n.hasAttribute("data-spacing"),toolbar:n.matches(".turn-action-controls"),actions:n.querySelectorAll(actionSelector).length,hidden:n.hidden,ariaHidden:n.getAttribute("aria-hidden"),textLength:(n.innerText||"").length})),extractedLength:snapshot(talvtBody(t))?.text?.length||0})),
    actionPaths:queryDeep(actionSelector).slice(-3).map(action=>{const chain=[];for(let n=action,i=0;n&&i<8;n=n.parentElement,i++){chain.push({node:structuralInfo(n),previous:n.previousElementSibling?structuralInfo(n.previousElementSibling):null});if(n.matches("main,body"))break;}return chain;}),
    assistant:queryDeep(selectors.assistant).length,user:queryDeep(selectors.user).length,
@@ -402,23 +427,24 @@
   for(const k of ["volume","speed","steps","voice","chunk","mascotSize"])el(k).value=String(cfg[k]);
   el("vol").textContent=cfg.volume+"%";layoutMascot();renderAvatar();ensureFaceLoop();
  }
- chrome.storage.local.get("yvSettings").then(v=>{cfg={...defaults,...v.yvSettings};sync();initialized=true;status("準備完了。「音声テスト」で生成確認");}).catch(e=>status(String(e)));
+ storageCall("get","yvSettings").then(v=>{cfg={...defaults,...v.yvSettings};sync();initialized=true;status("準備完了。「音声テスト」で生成確認");}).catch(e=>status(String(e)));
  for(const k of Object.keys(defaults)){
   el(k).addEventListener("change",()=>{
    let v=["auto","emotion","avatar","avatarMotion","lipSync","mascot","fullBody","petting","hairMotion"].includes(k)?el(k).checked:k==="voice"?el(k).value.trim():Number(el(k).value);
    if(k==="voice"&&!/^[a-zA-Z0-9_-]{1,64}$/.test(v)){status("音声IDが不正です");sync();return;}
-   cfg[k]=v;if(["petting","avatar","avatarMotion","fullBody","mascot"].includes(k))cancelPetting();sync();chrome.storage.local.set({yvSettings:cfg}).catch(e=>status(String(e)));
+   cfg[k]=v;if(["petting","avatar","avatarMotion","fullBody","mascot"].includes(k))cancelPetting();sync();storageCall("set",{yvSettings:cfg}).catch(e=>status(String(e)));
    if(playing){playing.volume=cfg.volume/100;playing.playbackRate=cfg.speed;}
    if(k==="auto"){armed=false;handled=sig;knownAtArm.clear();previousCompleted=knownAnswers();lastAnswerId=latestSnapshot()?.id||"";if(!v)stop(false);status(v?"自動読み上げON。次の回答を待っています":"自動読み上げOFF");}
   });
  }
  el("volume").addEventListener("input",()=>{el("vol").textContent=el("volume").value+"%";if(playing)playing.volume=Number(el("volume").value)/100;});
  function stop(show=true){
+  if(!runtimeReady())return;
   token++;phase="idle";avatarIdle();
   if(resumeGate){resumeGate(false);resumeGate=null;}
   if(playing){playing.pause();playing.dispatchEvent(new Event("yv-stop"));playing=null;resetFaceAudio();}
   el("pause").textContent="一時停止";
-  chrome.runtime.sendMessage({type:"yv-cancel"}).catch(()=>{});
+  sendRuntime({type:"yv-cancel"}).catch(()=>{});
   if(show)status("停止しました");
  }
  async function playBytes(encoded,my){
@@ -449,6 +475,7 @@
   }finally{audio.pause();if(playing===audio){playing=null;resetFaceAudio();}URL.revokeObjectURL(url);}
  }
  async function speak(text){
+  if(!runtimeReady())return;
   if(phase!=="idle"){status("停止してから再生してください");return;}
   if(!text){status("読み上げられる回答がありません");return;}
   const my=++token;lastText=text;const opts={...cfg};phase="generating";setAvatar("thinking");
@@ -459,7 +486,7 @@
    // Resolve errors as values immediately, including while the previous chunk plays.
    return Promise.resolve().then(()=>{
     if(my!==token)return {ok:false,error:"停止"};
-    return chrome.runtime.sendMessage({type:"yv-speak",text:parts[i],voice:opts.voice,steps:opts.steps,caption:opts.emotion?mood.caption:""});
+    return sendRuntime({type:"yv-speak",text:parts[i],voice:opts.voice,steps:opts.steps,caption:opts.emotion?mood.caption:""});
    }).catch(e=>({ok:false,error:String(e.message||e)}));
   }
   let pending=request(0);
@@ -481,7 +508,7 @@
   }catch(e){if(my===token)status("エラー: "+e.message);}
   finally{
    if(my===token){
-    if(pending)chrome.runtime.sendMessage({type:"yv-cancel"}).catch(()=>{});
+    if(pending)sendRuntime({type:"yv-cancel"}).catch(()=>{});
     phase="idle";avatarIdle();el("pause").textContent="一時停止";
    }
   }
@@ -503,7 +530,7 @@
   else{playing.pause();el("pause").textContent="再開";status("一時停止中");}
  };
  el("stop").onclick=()=>{armed=false;stop();};
- el("health").onclick=async()=>{try{const r=await chrome.runtime.sendMessage({type:"yv-health"});status(r?.ok?"接続成功！":"接続失敗: "+(r?.error||"応答なし"));}catch(e){status("接続失敗: "+e.message);}};
+ el("health").onclick=async()=>{try{const r=await sendRuntime({type:"yv-health"});status(r?.ok?"接続成功！":"接続失敗: "+(r?.error||"応答なし"));}catch(e){status("接続失敗: "+e.message);}};
  el("collapse").onclick=()=>{el("body").hidden=!el("body").hidden;el("collapse").textContent=el("body").hidden?"+":"−";ensureFaceLoop();};
  function knownAnswers(){
   return new Set(confirmedBodies().map(n=>n.closest("[data-turn-key]")?.getAttribute("data-turn-key")||snapshot(n)?.id).filter(Boolean));
@@ -563,12 +590,14 @@
   armed=false;for(const n of keyedTurns()){const id=n.getAttribute("data-turn-key");if(id)previousCompleted.add(id);}for(const id of knownAnswers())previousCompleted.add(id);arm(s);
  }
  document.addEventListener("click",e=>{
+  if(contextLost)return;
   if(e.target instanceof Element&&e.target.closest('button[data-testid="send-button"],button[aria-label="Send prompt"],button[aria-label="Send message"],button[aria-label="メッセージを送信"],button[aria-label="送信"]'))armFromComposer(e.target);
  },true);
  document.addEventListener("keydown",e=>{
+  if(contextLost)return;
   if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.target instanceof Element&&e.target.closest('#prompt-textarea,[contenteditable=true][role=textbox],textarea[data-testid="prompt-textarea"],main [contenteditable=true],main textarea'))armFromComposer(e.target);
  },true);
- function safeTick(){try{tick();}catch(e){el("diag").textContent="回答検知エラー: "+e.message;}}
+ function safeTick(){try{if(!runtimeReady())return;tick();}catch(e){el("diag").textContent="回答検知エラー: "+e.message;}}
  let scheduled=false;
  const observer=new MutationObserver(records=>{
   if(!records.some(r=>r.target!==host&&!host.contains(r.target)))return;
@@ -576,5 +605,5 @@
   scheduled=true;setTimeout(()=>{scheduled=false;safeTick();},150);
  });
  observer.observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["data-talvt-turn-state","data-turn-key","aria-hidden"]});
- setInterval(safeTick,500);safeTick();
+ watchTimer=setInterval(safeTick,500);safeTick();
 })();

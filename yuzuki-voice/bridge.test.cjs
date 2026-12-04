@@ -1,0 +1,7 @@
+const test=require("node:test");const assert=require("node:assert/strict");const {YV_RELOAD_MESSAGE,yvRuntimeAvailable,yvContextLost,yvBridgeCall}=require("./bridge.js");
+const valid=()=>({runtime:{id:"extension",sendMessage:async()=>({ok:true})}});
+test("valid runtime and response",async()=>{const api=valid();assert.equal(yvRuntimeAvailable(api),true);assert.deepEqual(await yvBridgeCall(api,a=>a.runtime.sendMessage({})),{ok:true});});
+test("missing runtime never calls API",async()=>{let called=0,lost=0;await assert.rejects(yvBridgeCall({},()=>{called++;},()=>lost++),{message:YV_RELOAD_MESSAGE});assert.equal(called,0);assert.equal(lost,1);});
+test("invalidated runtime rejection gets reload guidance",async()=>{let lost=0;await assert.rejects(yvBridgeCall(valid(),()=>Promise.reject(Error("Extension context invalidated.")),()=>lost++),{message:YV_RELOAD_MESSAGE});assert.equal(lost,1);});
+test("ordinary server failure is not mistaken for invalidation",async()=>{let lost=0;await assert.rejects(yvBridgeCall(valid(),()=>Promise.reject(Error("Failed to fetch")),()=>lost++),{message:"Failed to fetch"});assert.equal(lost,0);});
+test("runtime disappears in flight",async()=>{const api=valid();let lost=0;await assert.rejects(yvBridgeCall(api,()=>{delete api.runtime;throw Error("Cannot read properties of undefined (reading 'sendMessage')");},()=>lost++),{message:YV_RELOAD_MESSAGE});assert.equal(lost,1);});
