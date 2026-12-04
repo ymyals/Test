@@ -7,7 +7,7 @@
  const host=document.createElement("div");host.id="yuzuki-voice-panel";
  host.style.cssText="position:fixed;right:16px;bottom:100px;z-index:2147483646";
  const root=host.attachShadow({mode:"open"});
- root.innerHTML='<style>:host{font:13px system-ui,sans-serif;color:#222} .panel{width:248px;background:#f9f5ff;border:1px solid #b9a8ce;border-radius:14px;padding:10px;box-shadow:0 5px 20px #0003;color:#30243c} header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px} button,input,select{font:inherit;color:inherit;color-scheme:light} select,input[type=text]{background:#fff;color:#30243c} button{background:#fff;border:1px solid #c9b9db;border-radius:7px;padding:5px 8px;cursor:pointer} button:hover{background:#eee3fa} button:disabled{opacity:.5;cursor:default} label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:7px 0} input[type=range]{width:100px} input[type=text]{width:100px;border:1px solid #c9b9db;border-radius:5px;padding:4px} .buttons{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} #status{font-size:12px;overflow-wrap:anywhere;max-height:100px;overflow:auto;margin:6px 0;color:#614b75} .small{font-size:11px;color:#78688a} [hidden]{display:none!important}</style><div class="panel"><header>🦊 Yuzuki Voice 0.1.2 <button id="collapse" title="折りたたむ">−</button></header><div id="body"><div id="status" role="status">初期化中</div><div id="diag" class="small">回答検知: 確認中</div><label>自動読み上げ<input id="auto" type="checkbox"></label><label>感情判定<input id="emotion" type="checkbox"></label><label>音量 <output id="vol"></output><input id="volume" type="range" min="0" max="100"></label><label>再生速度<select id="speed"><option value="0.8">0.8</option><option value="0.9">0.9</option><option value="1">1.0</option><option value="1.1">1.1</option><option value="1.2">1.2</option></select></label><label>Steps<select id="steps"><option>4</option><option>6</option><option>8</option></select></label><label>音声ID<input id="voice" type="text" maxlength="64"></label><label>分割文字数<select id="chunk"><option>60</option><option>100</option><option>140</option></select></label><div class="buttons"><button id="play">最新を再生</button><button id="pause">一時停止</button><button id="stop">停止</button><button id="health">接続確認</button><button id="test">音声テスト</button><button id="selection">選択範囲を再生</button><button id="report">診断コピー</button></div><p class="small">音声生成先: 127.0.0.1:8088</p></div></div>';
+ root.innerHTML='<style>:host{font:13px system-ui,sans-serif;color:#222} .panel{width:248px;background:#f9f5ff;border:1px solid #b9a8ce;border-radius:14px;padding:10px;box-shadow:0 5px 20px #0003;color:#30243c} header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px} button,input,select{font:inherit;color:inherit;color-scheme:light} select,input[type=text]{background:#fff;color:#30243c} button{background:#fff;border:1px solid #c9b9db;border-radius:7px;padding:5px 8px;cursor:pointer} button:hover{background:#eee3fa} button:disabled{opacity:.5;cursor:default} label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:7px 0} input[type=range]{width:100px} input[type=text]{width:100px;border:1px solid #c9b9db;border-radius:5px;padding:4px} .buttons{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} #status{font-size:12px;overflow-wrap:anywhere;max-height:100px;overflow:auto;margin:6px 0;color:#614b75} .small{font-size:11px;color:#78688a} [hidden]{display:none!important}</style><div class="panel"><header>🦊 Yuzuki Voice 0.1.3 <button id="collapse" title="折りたたむ">−</button></header><div id="body"><div id="status" role="status">初期化中</div><div id="diag" class="small">回答検知: 確認中</div><label>自動読み上げ<input id="auto" type="checkbox"></label><label>感情判定<input id="emotion" type="checkbox"></label><label>音量 <output id="vol"></output><input id="volume" type="range" min="0" max="100"></label><label>再生速度<select id="speed"><option value="0.8">0.8</option><option value="0.9">0.9</option><option value="1">1.0</option><option value="1.1">1.1</option><option value="1.2">1.2</option></select></label><label>Steps<select id="steps"><option>4</option><option>6</option><option>8</option></select></label><label>音声ID<input id="voice" type="text" maxlength="64"></label><label>分割文字数<select id="chunk"><option>60</option><option>100</option><option>140</option></select></label><div class="buttons"><button id="play">最新を再生</button><button id="pause">一時停止</button><button id="stop">停止</button><button id="health">接続確認</button><button id="test">音声テスト</button><button id="selection">選択範囲を再生</button><button id="report">診断コピー</button></div><p class="small">音声生成先: 127.0.0.1:8088</p></div></div>';
  document.documentElement.append(host);
  const el=id=>root.getElementById(id);
  const status=s=>{el("status").textContent=s;};
@@ -18,6 +18,9 @@
  const turnSelector='[data-testid^="conversation-turn-"],article,[data-turn-id]';
  const actionSelector='[data-testid="good-response-turn-action-button"],[data-testid="bad-response-turn-action-button"],[data-testid="read-aloud-turn-action-button"],[data-testid="regenerate-turn-action-button"],button[aria-label="Good response"],button[aria-label="Bad response"],button[aria-label="Read aloud"],button[aria-label="良い回答"],button[aria-label="悪い回答"],button[aria-label="読み上げ"]';
  let roots=[document],rootScanAt=0,detectionMode="none";
+ const nodeIds=new WeakMap();let nextNodeId=0;
+ function localId(node){if(!nodeIds.has(node))nodeIds.set(node,"local-"+(++nextNodeId));return nodeIds.get(node);}
+ const contentHints="p,li,blockquote,pre,h1,h2,h3,h4,[data-message-content],[data-testid=message-content],.markdown,.prose";
  function scanRoots(){
   if(Date.now()-rootScanAt<1500)return;
   rootScanAt=Date.now();roots=[document];
@@ -38,6 +41,28 @@
   }
   return true;
  }
+ function actionBody(action){
+  // The toolbar follows its own answer. Only search earlier siblings, not a whole conversation.
+  if(!visible(action)||!action.closest("main"))return null;
+  for(let branch=action,depth=0;branch.parentElement&&depth<10;branch=branch.parentElement,depth++){
+   const parent=branch.parentElement;
+   if(parent.matches("main,body,html")||parent.querySelector(selectors.user)||parent.querySelector("form,textarea,[contenteditable=true]"))break;
+   for(let sib=branch.previousElementSibling;sib;sib=sib.previousElementSibling){
+    if(!visible(sib)||sib.matches("button,[role=button],nav,footer,header,form")||sib.matches(actionSelector)||sib.querySelector(actionSelector))continue;
+    if(sib.matches(selectors.user)||sib.querySelector(selectors.user)||sib.querySelector("form,textarea,[contenteditable=true]"))break;
+    if(sib.querySelector("button[aria-label='Edit message'],button[aria-label='メッセージを編集'],[data-testid='edit-message-button']"))break;
+    if(sib.matches("button,input,select,svg")||sib.querySelector("input,select"))continue;
+    const text=snapshot(sib)?.text||"";
+    if(text.length<2)continue;
+    const prose=sib.matches(contentHints)||!!sib.querySelector(contentHints);
+    // A nearby content block must have prose markup or actual visible text,
+    // not just a group of buttons or status labels.
+    if(!prose&&(text.length<8||sib.querySelector("button,[role=button]")))continue;
+    return sib;
+   }
+  }
+  return null;
+ }
  function latest(role){
   const candidates=queryDeep(selectors[role]).filter(visible);
   if(candidates.length){
@@ -53,6 +78,8 @@
     return /^(ChatGPT said:?|ChatGPT の発言[:：]?|ChatGPTの発言[:：]?|ChatGPT の回答[:：]?|ChatGPTの回答[:：]?)$/i.test(title)||!!n.querySelector(actionSelector);
    });
    if(marked.length){detectionMode="turn";return marked.filter(n=>!marked.some(p=>p!==n&&n.contains(p))).at(-1);}
+   const actions=queryDeep(actionSelector).filter(visible);
+   for(let i=actions.length-1;i>=0;i--){const body=actionBody(actions[i]);if(body){detectionMode="action-sibling";return body;}}
    detectionMode="none";
   }
   return null;
@@ -66,7 +93,7 @@
   function cloneVisible(n){
    if(n.nodeType===Node.TEXT_NODE)return n.cloneNode();
    if(n.nodeType!==Node.ELEMENT_NODE)return document.createDocumentFragment();
-   if(n.matches("pre,code,table,button,svg,script,style,textarea,input,select,nav,footer,[role=button],[aria-hidden=true],[data-testid*='citation'],[data-testid*='turn-action'],[data-message-author-role='user'],[data-turn='user']"))return document.createDocumentFragment();
+   if(n.matches("pre,code,table,button,svg,script,style,textarea,input,select,nav,footer,[role=button],[aria-hidden=true],[hidden],.sr-only,[data-testid*='citation'],[data-testid*='turn-action'],[data-message-author-role='user'],[data-turn='user']")||getComputedStyle(n).display==="none"||getComputedStyle(n).visibility==="hidden")return document.createDocumentFragment();
    const out=document.createElement("span");
    if(n.matches("br"))out.append("\n");
    const source=n.shadowRoot||n;
@@ -79,12 +106,21 @@
   }
   for(const part of targets)copy.append(cloneVisible(part),"\n");
   const text=cleanText(copy.textContent.replace(/^\s*(ChatGPT said:?|ChatGPT\s*の(?:発言|回答)[:：]?)\s*/i,""));
-  return {id:node.getAttribute("data-message-id")||node.closest("[data-message-id]")?.getAttribute("data-message-id")||node.closest("[data-turn-id]")?.getAttribute("data-turn-id")||node.closest("[data-testid^='conversation-turn-']")?.getAttribute("data-testid")||"",node,text};
+  return {id:node.getAttribute("data-message-id")||node.closest("[data-message-id]")?.getAttribute("data-message-id")||node.closest("[data-turn-id]")?.getAttribute("data-turn-id")||node.closest("[data-testid^='conversation-turn-']")?.getAttribute("data-testid")||localId(node),node,text};
+ }
+ function structuralInfo(n){
+  return {tag:n.localName,
+   classes:Array.from(n.classList).filter(v=>/^[a-zA-Z][a-zA-Z0-9_-]{0,45}$/.test(v)&&!/[0-9]{5}/.test(v)).slice(0,10),
+   attrNames:Array.from(n.attributes).map(a=>a.name).filter(k=>/^(data-|aria-|role$)/.test(k)).slice(0,16),
+   testid:(n.getAttribute("data-testid")||"").replace(/[^a-zA-Z_-]/g,"").slice(0,60),
+   childCount:n.children.length,paragraphs:n.querySelectorAll("p").length,
+   actions:n.querySelectorAll(actionSelector).length,textLength:(n.innerText||"").length};
  }
  function diagnostics(){
   scanRoots();
   return {
-   version:"0.1.2",mode:detectionMode,roots:roots.length,
+   version:"0.1.3",mode:detectionMode,roots:roots.length,
+   actionPaths:queryDeep(actionSelector).slice(-3).map(action=>{const chain=[];for(let n=action,i=0;n&&i<8;n=n.parentElement,i++){chain.push({node:structuralInfo(n),previous:n.previousElementSibling?structuralInfo(n.previousElementSibling):null});if(n.matches("main,body"))break;}return chain;}),
    assistant:queryDeep(selectors.assistant).length,user:queryDeep(selectors.user).length,
    turns:queryDeep(turnSelector).length,actions:queryDeep(actionSelector).length,
    markdown:queryDeep(".markdown").length,main:queryDeep("main").length,
@@ -187,7 +223,7 @@
    route=location.pathname;first=false;baseline=key;lastUser=userKey;armed=g||preserve;seenGenerating=g;sig=key;changedAt=now;handled=preserve?"":key;lastAnswerId=s?.id||"";pendingSince=armed?now:0;return;
   }
   const newUser=!!userKey&&userKey!==lastUser;
-  const newAnswer=!!s?.id&&!!lastAnswerId&&s.id!==lastAnswerId;
+  const newAnswer=!!s?.id&&s.id!==lastAnswerId&&(!!lastAnswerId||armed);
   if((g&&!seenGenerating)||newUser||newAnswer){
    if(!armed){pendingSince=now;armed=true;}
    if(phase!=="idle")stop(false);
@@ -201,6 +237,19 @@
   }
   seenGenerating=g;
  }
+ function armFromComposer(){
+  if(!cfg.auto)return;
+  const s=snapshot(latest("assistant"));
+  if(s)handled=s.id+"|"+s.text;
+  if(phase!=="idle")stop(false);
+  armed=true;pendingSince=Date.now();
+ }
+ document.addEventListener("click",e=>{
+  if(e.target instanceof Element&&e.target.closest('button[data-testid="send-button"],button[aria-label="Send prompt"],button[aria-label="Send message"],button[aria-label="メッセージを送信"],button[aria-label="送信"]'))armFromComposer();
+ },true);
+ document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.target instanceof Element&&e.target.closest('#prompt-textarea,[contenteditable=true][role=textbox],textarea[data-testid="prompt-textarea"]'))armFromComposer();
+ },true);
  function safeTick(){try{tick();}catch(e){el("diag").textContent="回答検知エラー: "+e.message;}}
  setInterval(safeTick,500);safeTick();
 })();
