@@ -136,7 +136,7 @@ function drawHairBody(ctx,img,hair,bangs){
 const YV_HAIR_PIVOTS=[[177,169],[299,170],[228,53]];
 function layeredHairAngles(hair,bangs){
  const clamp=(v,limit)=>Math.max(-limit,Math.min(limit,Number.isFinite(v)?v:0));
- return [clamp((Number(hair?.[0])||0)*1.5/8,1.5),clamp((Number(hair?.[1])||0)*1.5/8,1.5),clamp((Number(bangs?.[1])||0)*1.2/2.1,1.2)];
+ return [clamp((Number(hair?.[0])||0)*1.5/8,1.5),clamp((Number(hair?.[1])||0)*1.5/8,1.5),clamp((Number(bangs?.[1])||0)*3/2.1,3)];
 }
 function drawHairLayer(ctx,img,index,degrees){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,[x,y]=YV_HAIR_PIVOTS[index];
