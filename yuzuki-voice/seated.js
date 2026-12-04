@@ -53,8 +53,8 @@ function seatedPose(t,mood,voice=0,blink=false,pet=0,cfg={},moving=true){
  const gain=(mood==="sleeping"?.12:mood==="sad"?.35:mood==="happy"?1.35:1)*(1-.65*p);
  return {ears:[Math.sin(t*2.4)*.8*gain,Math.sin(t*2.4+.9)*.8*gain],hair:cfg.hairMotion?Math.sin(t*2.7)*1.2*gain:0,pendants:cfg.accessoryMotion?[Math.sin(t*2.1)*1.7*gain,Math.sin(t*2.1+.8)*1.7*gain]:[0,0],legs:cfg.legMotion?[Math.sin(t*2.3)*.65*gain,Math.sin(t*2.3+Math.PI)*.65*gain]:[0,0],eye:cfg.lipSync&&(blink||mood==="sleeping"||p>.75)?-.68:0,mouth:cfg.lipSync?-.42+.6*l:0};
 }
-function seatedDraw(ctx,model,pose){
- ctx.clearRect(0,0,512,768);ctx.save();ctx.scale(.5,.5);
+function seatedDraw(ctx,model,pose,native=false){
+ ctx.clearRect(0,0,native?1024:512,native?1536:768);ctx.save();if(!native)ctx.scale(.5,.5);
  for(const l of model.layers){
   const {id,img,x,y,w,h,pivot}=l;
   if(id.startsWith("eye_")){seatedDrawPatch(ctx,l,pose.eye);continue;}
