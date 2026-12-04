@@ -148,7 +148,8 @@ function drawHairLayer(ctx,img,index,degrees){
 // The third column holds four aligned accessory layers. The first two
 // columns remain identical in layout to the original hair atlas.
 // A transparent extra column identifies the cord atlas without changing cell coordinates.
-function hasCheekHair(img){return img?.naturalWidth===1538&&img?.naturalHeight===7680;}
+function hasArms(img){return img?.naturalWidth===1539&&img?.naturalHeight===7680;}
+function hasCheekHair(img){return (img?.naturalWidth===1538&&img?.naturalHeight===7680)||hasArms(img);}
 function hasCords(img){return (img?.naturalWidth===1537&&img?.naturalHeight===7680)||hasCheekHair(img);}
 function hasAccessories(img){return (img?.naturalWidth===1536&&img?.naturalHeight===7680)||hasCords(img);}
 const YV_CORD_PIVOTS=[[170,441],[317,439]];
@@ -220,7 +221,7 @@ function ribbonBands(ribbons){
 }
 function drawClothBody(ctx,img,sleeves,ribbons){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
- const bands=hasCords(img)?[...ribbonBands(ribbons),...sleeveBands(sleeves)]:[];
+ const bands=hasCords(img)?[...ribbonBands(ribbons),...(hasArms(img)?[]:sleeveBands(sleeves))]:[];
  let y=0;
  for(const b of bands){
   if(b.y>y)ctx.drawImage(img,0,y,w,b.y-y,0,y,w,b.y-y);
@@ -247,7 +248,58 @@ function drawCheekHair(ctx,img,index,degrees){
  ctx.save();ctx.translate(x,y);ctx.rotate(angle*Math.PI/180);ctx.translate(-x,-y);
  ctx.drawImage(img,1024,(4+index)*h,w,h,0,0,w,h);ctx.restore();
 }
-function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],accessories=[0,0,0,0],sleeves=[0,0],ribbons=[0,0],cheekHair=[0,0]){
+// Shoulders in the original 512x768 atlas coordinate system.
+// First prototype: each arm, hand and sleeve is a single cut-out.
+// Only outward rotations are allowed, avoiding overlap with the chest.
+const YV_ARM_PIVOTS=[[181,195],[291,195]];
+function armTarget(seconds,mood,age,level=0,pet=0){
+ const t=Number.isFinite(seconds)?seconds:0,a=Math.max(0,Number.isFinite(age)?age:0);
+ const l=Math.max(0,Math.min(1,Number(level)||0)),p=Math.max(0,Math.min(1,Number(pet)||0));
+ const pulse=(start,duration)=>{const u=(a-start)/duration;return u>0&&u<1?Math.sin(Math.PI*u)**2:0;};
+ let left=.5+.4*Math.sin(t*1.4)+.3*l,right=.5+.4*Math.sin(t*1.4-.8)+.3*l;
+ switch(mood){
+ case "happy":left+=2.2+2*pulse(0,.7);right+=2.5+2*pulse(.13,.7);break;
+ case "surprised":left+=3.7*pulse(0,.55);right+=5.6*pulse(0,.55);break;
+ case "affectionate":right+=5.9*pulse(0,.65)+5.9*pulse(.65,.65);left+=.5;break;
+ case "thinking":left+=1.5;break;
+ case "angry":left+=.7+.5*Math.sin(t*5);right+=.7+.5*Math.sin(t*5+.9);break;
+ case "shy":left*=.3;right*=.3;break;
+ case "sad":left*=.2;right*=.2;break;
+ case "sleeping":left*=.12;right*=.12;break;
+ }
+ return [Math.max(0,Math.min(5,left*(1-p))),-Math.max(0,Math.min(7,right*(1-p)))];
+}
+function armStep(state,now,mood,level=0,pet=0,enabled=true){
+ if(!enabled||!Number.isFinite(now))return {mood:null,started:0,last:0,pose:[0,0]};
+ const valid=!!state&&state.mood!==null&&Number.isFinite(state.last)&&now>=state.last&&now-state.last<1000;
+ const started=valid&&state.mood===mood?state.started:now;
+ const target=armTarget(now/1000,mood,(now-started)/1000,level,pet);
+ const prev=valid?state.pose:[0,0],dt=valid?Math.min(100,now-state.last):33,a=1-Math.exp(-dt/95);
+ return {mood,started,last:now,pose:target.map((v,i)=>prev[i]+(v-prev[i])*a)};
+}
+function drawArmLayer(ctx,img,index,degrees,sleeves){
+ const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,[x,y]=YV_ARM_PIVOTS[index],row=(6+index)*h;
+ const angle=index===0?Math.max(0,Math.min(5,Number(degrees)||0)):Math.max(-7,Math.min(0,Number(degrees)||0));
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle*Math.PI/180);ctx.translate(-x,-y);
+ // Preserve the old sleeve option on the separated cloth, with a smaller
+ // deformation so it does not fight the shoulder motion. Hands stay fixed.
+ const shifts=[0,0];shifts[index]=(Number(sleeves?.[index])||0)*.35;
+ const bands=sleeveBands(shifts);
+ if(!bands.length)ctx.drawImage(img,1024,row,w,h,0,0,w,h);
+ else{
+  ctx.drawImage(img,1024,row,w,420,0,0,w,420);
+  for(const b of bands){
+   const ids=index===0?[0,1,2,5]:[0,3,4,5];
+   for(let j=0;j<ids.length-1;j++){
+    const a=ids[j],z=ids[j+1];
+    ctx.drawImage(img,1024+b.src[a],row+b.y,b.src[z]-b.src[a],b.h,b.dst[a],b.y,b.dst[z]-b.dst[a],b.h);
+   }
+  }
+  ctx.drawImage(img,1024,row+560,w,h-560,0,560,w,h-560);
+ }
+ ctx.restore();
+}
+function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],accessories=[0,0,0,0],sleeves=[0,0],ribbons=[0,0],cheekHair=[0,0],arms=[0,0]){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(7,11);ctx.scale(.972,.972);
  for(let i=1;i<=3;i++){
@@ -256,7 +308,7 @@ function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],acc
  }
  const layered=img.naturalHeight===7680;
  const ha=layered?layeredHairAngles(hair,bangs):null;
- if(layered){drawClothBody(ctx,img,sleeves,ribbons);drawHairLayer(ctx,img,0,ha[0]);drawHairLayer(ctx,img,1,ha[1]);}
+ if(layered){drawClothBody(ctx,img,sleeves,ribbons);if(hasArms(img))for(let i=0;i<2;i++)drawArmLayer(ctx,img,i,arms[i],sleeves);drawHairLayer(ctx,img,0,ha[0]);drawHairLayer(ctx,img,1,ha[1]);}
  else drawHairBody(ctx,img,hair,bangs);
  if([3072,6144,7680].includes(img.naturalHeight)&&[4,5,6].includes(face))ctx.drawImage(img,face%2*w,Math.floor(face/2)*h,w,h,0,0,w,h);
  if([6144,7680].includes(img.naturalHeight)&&Number.isInteger(emotion)&&emotion>=8&&emotion<=15&&face!==5&&face!==6)ctx.drawImage(img,emotion%2*w,Math.floor(emotion/2)*h,w,h,0,0,w,h);
@@ -265,4 +317,4 @@ function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],acc
  if(hasAccessories(img))for(let i=0;i<4;i++)drawAccessoryLayer(ctx,img,i,accessories[i]);
  ctx.restore();
 }
-if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,hasCords,accessoryAngles,sleeveSway,sleeveBands,ribbonSway,ribbonBands,hasCheekHair,cheekHairAngles,YV_PET_DURATION};
+if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,hasCords,accessoryAngles,sleeveSway,sleeveBands,ribbonSway,ribbonBands,hasCheekHair,cheekHairAngles,hasArms,armTarget,armStep,YV_PET_DURATION};
