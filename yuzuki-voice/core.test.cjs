@@ -9,3 +9,6 @@ test("split respects sentence boundaries and length",()=>{
 });
 test("long unpunctuated text",()=>assert.deepEqual(splitText("あ".repeat(121),60).map(s=>s.length),[60,60,1]));
 test("emotion rules",()=>{assert.equal(emotionFor("嬉しいのじゃ！").name,"happy");assert.equal(emotionFor("照れてしまうのじゃ").name,"shy");assert.equal(emotionFor("説明するぞ").name,"neutral");});
+
+const {stripPromptEcho}=require('./core.js');
+test('stripPromptEcho removes exact leading prompt only',()=>{assert.equal(stripPromptEcho("質問\n答えです","質問"),"答えです");assert.equal(stripPromptEcho("質問","質問"),"");assert.equal(stripPromptEcho("回答中に\n質問\nを引用","質問"),"回答中に\n質問\nを引用");assert.equal(stripPromptEcho("質問について答えます","質問"),"質問について答えます");assert.equal(stripPromptEcho("一行\n二行\n回答","一行\n二行"),"回答");});

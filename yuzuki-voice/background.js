@@ -6,7 +6,7 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
  if(!sender.tab||sender.frameId!==0||!allowed.has(sender.origin||new URL(sender.url).origin))return false;
  if(!["yv-health","yv-speak","yv-cancel"].includes(msg?.type))return false;
  const key=sender.tab.id;
- if(msg.type==="yv-cancel"){active.get(key)?.abort();reply({ok:true});return false;}
+ if(msg.type==="yv-cancel"){const current=active.get(key);if(current){active.delete(key);current.abort();}reply({ok:true});return false;}
  if(msg.type==="yv-speak"&&active.has(key)){reply({ok:false,error:"生成中です。少し待って再試行してください。"});return false;}
  (async()=>{
   const controller=new AbortController();

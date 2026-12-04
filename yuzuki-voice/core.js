@@ -33,4 +33,15 @@ function emotionFor(s) {
  for(const [name,re,caption] of rules)if(re.test(s))return {name,caption};
  return {name:"neutral",caption:"穏やかで優しく、落ち着いた自然な抑揚で話す。"};
 }
-if(typeof module!=="undefined")module.exports={cleanText,splitText,emotionFor};
+
+ // Remove only a complete leading copy of the just-submitted prompt, never
+ // a quotation in the middle of the assistant answer.
+ function stripPromptEcho(answer,prompt){
+  const text=cleanText(answer), input=cleanText(prompt);
+  if(!input)return text;
+  if(text===input)return "";
+  if(text.startsWith(input+"\n"))return text.slice(input.length).trim();
+  return text;
+ }
+
+if(typeof module!=="undefined")module.exports={cleanText,splitText,emotionFor,stripPromptEcho};
