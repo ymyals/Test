@@ -1,13 +1,13 @@
 (()=>{
  "use strict";
  if(document.getElementById("yuzuki-voice-panel"))return;
- const defaults={auto:false,emotion:true,avatar:true,volume:80,speed:1,steps:4,voice:"yuzuki",chunk:100};
+ const defaults={auto:false,emotion:true,avatar:true,avatarMotion:true,volume:80,speed:1,steps:4,voice:"yuzuki",chunk:100};
  let cfg={...defaults},token=0,playing=null,lastText="",phase="idle",resumeGate=null;
  let route=location.pathname,baseline=null,lastUser=null,armed=false,seenGenerating=false,changedAt=Date.now(),sig="",handled="",first=true, initialized=false, lastAnswerId="", pendingSince=0;
  const host=document.createElement("div");host.id="yuzuki-voice-panel";
  host.style.cssText="position:fixed;right:16px;bottom:100px;z-index:2147483646";
  const root=host.attachShadow({mode:"open"});
- root.innerHTML='<style>:host{font:13px system-ui,sans-serif;color:#222} .panel{width:248px;background:#f9f5ff;border:1px solid #b9a8ce;border-radius:14px;padding:10px;box-shadow:0 5px 20px #0003;color:#30243c} header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px} button,input,select{font:inherit;color:inherit;color-scheme:light} select,input[type=text]{background:#fff;color:#30243c} button{background:#fff;border:1px solid #c9b9db;border-radius:7px;padding:5px 8px;cursor:pointer} button:hover{background:#eee3fa} button:disabled{opacity:.5;cursor:default} label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:7px 0} input[type=range]{width:100px} input[type=text]{width:100px;border:1px solid #c9b9db;border-radius:5px;padding:4px} .buttons{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} #status{font-size:12px;overflow-wrap:anywhere;max-height:100px;overflow:auto;margin:6px 0;color:#614b75} .small{font-size:11px;color:#78688a} [hidden]{display:none!important}</style><div class="panel"><header>🦊 Yuzuki Voice 0.2.0 <button id="collapse" title="折りたたむ">−</button></header><div id="body"><div id="avatarWrap" hidden style="text-align:center;margin:4px 0 8px"><canvas id="avatarCanvas" width="180" height="180" role="img" aria-label="雪月" style="width:144px;height:144px;border-radius:16px;display:block;margin:auto;border:1px solid #d9c8e8"></canvas><div id="avatarMood" class="small" style="margin-top:3px">通常</div></div><div id="status" role="status">初期化中</div><div id="diag" class="small">回答検知: 確認中</div><details><summary>読み上げ対象プレビュー</summary><div id="preview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;font-size:12px"></div></details><label>自動読み上げ<input id="auto" type="checkbox"></label><label>感情判定<input id="emotion" type="checkbox"></label><label>雪月の表情表示<input id="avatar" type="checkbox"></label><div class="buttons"><button id="avatarImport">表情画像を読み込む</button><button id="avatarRemove" hidden>画像解除</button><input id="avatarFile" type="file" accept="image/png" hidden></div><label>音量 <output id="vol"></output><input id="volume" type="range" min="0" max="100"></label><label>再生速度<select id="speed"><option value="0.8">0.8</option><option value="0.9">0.9</option><option value="1">1.0</option><option value="1.1">1.1</option><option value="1.2">1.2</option></select></label><label>Steps<select id="steps"><option>4</option><option>6</option><option>8</option></select></label><label>音声ID<input id="voice" type="text" maxlength="64"></label><label>分割文字数<select id="chunk"><option>60</option><option>100</option><option>140</option></select></label><div class="buttons"><button id="play">最新を再生</button><button id="pause">一時停止</button><button id="stop">停止</button><button id="health">接続確認</button><button id="test">音声テスト</button><button id="selection">選択範囲を再生</button><button id="report">診断コピー</button></div><p class="small">音声生成先: 127.0.0.1:8088</p></div></div>';
+ root.innerHTML='<style>:host{font:13px system-ui,sans-serif;color:#222} .panel{width:248px;background:#f9f5ff;border:1px solid #b9a8ce;border-radius:14px;padding:10px;box-shadow:0 5px 20px #0003;color:#30243c} header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px} button,input,select{font:inherit;color:inherit;color-scheme:light} select,input[type=text]{background:#fff;color:#30243c} button{background:#fff;border:1px solid #c9b9db;border-radius:7px;padding:5px 8px;cursor:pointer} button:hover{background:#eee3fa} button:disabled{opacity:.5;cursor:default} label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:7px 0} input[type=range]{width:100px} input[type=text]{width:100px;border:1px solid #c9b9db;border-radius:5px;padding:4px} .buttons{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} #status{font-size:12px;overflow-wrap:anywhere;max-height:100px;overflow:auto;margin:6px 0;color:#614b75} .small{font-size:11px;color:#78688a} #avatarCanvas{transform-origin:50% 85%;} #avatarWrap[data-motion=idle] #avatarCanvas{animation:yv-breathe 4s ease-in-out infinite} #avatarWrap[data-motion=talking] #avatarCanvas{animation:yv-talk .8s ease-in-out infinite} #avatarWrap[data-motion=sleeping] #avatarCanvas{animation:yv-sleep 5s ease-in-out infinite} @keyframes yv-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}} @keyframes yv-talk{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(.5deg)}} @keyframes yv-sleep{0%,100%{transform:translateY(0)}50%{transform:translateY(1px) scale(.992)}} @media(prefers-reduced-motion:reduce){#avatarCanvas{animation:none!important}} [hidden]{display:none!important}</style><div class="panel"><header>🦊 Yuzuki Voice 0.2.1 <button id="collapse" title="折りたたむ">−</button></header><div id="body"><div id="avatarWrap" hidden style="text-align:center;margin:4px 0 8px"><canvas id="avatarCanvas" width="180" height="180" role="img" aria-label="雪月" style="width:144px;height:144px;border-radius:16px;display:block;margin:auto;border:1px solid #d9c8e8"></canvas><div id="avatarMood" class="small" style="margin-top:3px">通常</div></div><div id="status" role="status">初期化中</div><div id="diag" class="small">回答検知: 確認中</div><details><summary>読み上げ対象プレビュー</summary><div id="preview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;font-size:12px"></div></details><label>自動読み上げ<input id="auto" type="checkbox"></label><label>感情判定<input id="emotion" type="checkbox"></label><label>雪月の表情表示<input id="avatar" type="checkbox"></label><label>待機・会話アニメ<input id="avatarMotion" type="checkbox"></label><div class="buttons"><button id="avatarImport">表情画像を読み込む</button><button id="avatarRemove" hidden>既定画像に戻す</button><input id="avatarFile" type="file" accept="image/png" hidden></div><label>音量 <output id="vol"></output><input id="volume" type="range" min="0" max="100"></label><label>再生速度<select id="speed"><option value="0.8">0.8</option><option value="0.9">0.9</option><option value="1">1.0</option><option value="1.1">1.1</option><option value="1.2">1.2</option></select></label><label>Steps<select id="steps"><option>4</option><option>6</option><option>8</option></select></label><label>音声ID<input id="voice" type="text" maxlength="64"></label><label>分割文字数<select id="chunk"><option>60</option><option>100</option><option>140</option></select></label><div class="buttons"><button id="play">最新を再生</button><button id="pause">一時停止</button><button id="stop">停止</button><button id="health">接続確認</button><button id="test">音声テスト</button><button id="selection">選択範囲を再生</button><button id="report">診断コピー</button></div><p class="small">音声生成先: 127.0.0.1:8088</p></div></div>';
  document.documentElement.append(host);
  const el=id=>root.getElementById(id);
  const status=s=>{el("status").textContent=s;};
@@ -15,14 +15,15 @@
   neutral:[0,"通常"],happy:[1,"喜び"],shy:[2,"照れ"],surprised:[3,"驚き"],
   sad:[4,"悲しみ"],angry:[5,"怒り"],affectionate:[6,"親しみ"],thinking:[7,"考え中"],sleeping:[8,"うとうと"]
  };
- let atlasImage=null,avatarState="neutral",avatarRendered="",avatarActivity=Date.now(),avatarLoadSeq=0;
+ let atlasImage=null,avatarState="neutral",avatarRendered="",avatarActivity=Date.now(),avatarLoadSeq=0,avatarSource="none";
  function avatarCell(mood){
   const [index,label]=avatarFaces[mood]||avatarFaces.neutral;
   return {x:index%3*180,y:Math.floor(index/3)*180,label};
  }
  function renderAvatar(){
   const show=!!(cfg.avatar&&atlasImage);
-  el("avatarWrap").hidden=!show;el("avatarRemove").hidden=!atlasImage;
+  el("avatarWrap").hidden=!show;el("avatarRemove").hidden=avatarSource!=="custom";
+  el("avatarWrap").dataset.motion=!cfg.avatarMotion?"off":playing&&!playing.paused&&!playing.ended?"talking":avatarState==="sleeping"?"sleeping":"idle";
   if(!show){avatarRendered="";return;}
   if(avatarRendered===avatarState)return;
   const cell=avatarCell(avatarState),canvas=el("avatarCanvas"),ctx=canvas.getContext("2d");
@@ -32,9 +33,9 @@
  }
  function setAvatar(mood){avatarState=Object.hasOwn(avatarFaces,mood)?mood:"neutral";renderAvatar();}
  function avatarIdle(){avatarActivity=Date.now();setAvatar("neutral");}
- function loadAtlas(data){
+ function loadAtlas(data,bundled=false){
   return new Promise((resolve,reject)=>{
-   if(typeof data!=="string"||!data.startsWith("data:image/png;base64,")||data.length>4000000){reject(Error("540×540の専用PNGを選択してください"));return;}
+   if(typeof data!=="string"||(!bundled&&(!data.startsWith("data:image/png;base64,")||data.length>4000000))||(bundled&&data!==chrome.runtime.getURL("assets/yuzuki-expressions.png"))){reject(Error("540×540の専用PNGを選択してください"));return;}
    const img=new Image();
    img.onload=()=>{if(img.naturalWidth!==540||img.naturalHeight!==540)reject(Error("専用画像は540×540pxです"));else resolve(img);};
    img.onerror=()=>reject(Error("画像を開けません"));
@@ -57,21 +58,38 @@
    if(seq!==avatarLoadSeq)return;
    await chrome.storage.local.set({yvAvatarAtlas:data});
    if(seq!==avatarLoadSeq)return;
-   atlasImage=img;avatarRendered="";avatarIdle();status("雪月の表情画像を読み込みました");
+   atlasImage=img;avatarSource="custom";avatarRendered="";avatarIdle();status("雪月の表情画像を読み込みました");
   }catch(e){if(seq===avatarLoadSeq)status("画像エラー: "+e.message);}
  };
+ async function useDefaultAtlas(seq){
+  try{
+   const img=await loadAtlas(chrome.runtime.getURL("assets/yuzuki-expressions.png"),true);
+   if(seq!==avatarLoadSeq)return false;
+   atlasImage=img;avatarSource="bundled";avatarRendered="";renderAvatar();return true;
+  }catch{
+   if(seq===avatarLoadSeq){atlasImage=null;avatarSource="none";avatarRendered="";renderAvatar();}
+   return false;
+  }
+ }
  el("avatarRemove").onclick=async()=>{
-  ++avatarLoadSeq;atlasImage=null;avatarRendered="";renderAvatar();
-  try{await chrome.storage.local.remove("yvAvatarAtlas");status("表情画像を解除しました");}catch(e){status("画像解除エラー: "+e.message);}
+  const seq=++avatarLoadSeq;
+  try{
+   await chrome.storage.local.remove("yvAvatarAtlas");
+   const ok=await useDefaultAtlas(seq);
+   if(seq===avatarLoadSeq)status(ok?"既定の表情画像に戻しました":"既定画像がありません。表情画像を読み込んでください");
+  }catch(e){if(seq===avatarLoadSeq)status("画像解除エラー: "+e.message);}
  };
  const initialAtlasSeq=avatarLoadSeq;
  chrome.storage.local.get("yvAvatarAtlas").then(async v=>{
-  if(!v.yvAvatarAtlas)return;
-  const img=await loadAtlas(v.yvAvatarAtlas);
-  if(initialAtlasSeq!==avatarLoadSeq)return;
-  atlasImage=img;avatarRendered="";renderAvatar();
- }).catch(()=>{});
-
+  if(v.yvAvatarAtlas){
+   try{
+    const img=await loadAtlas(v.yvAvatarAtlas);
+    if(initialAtlasSeq!==avatarLoadSeq)return;
+    atlasImage=img;avatarSource="custom";avatarRendered="";renderAvatar();return;
+   }catch{}
+  }
+  if(initialAtlasSeq===avatarLoadSeq)await useDefaultAtlas(initialAtlasSeq);
+ }).catch(()=>{if(initialAtlasSeq===avatarLoadSeq)useDefaultAtlas(initialAtlasSeq);});
  const selectors={
   assistant:'[data-message-author-role="assistant"],[data-author-role="assistant"],[data-role="assistant"],[data-turn="assistant"],[data-testid="conversation-turn-assistant"]',
   user:'[data-message-author-role="user"],[data-author-role="user"],[data-role="user"],[data-turn="user"],[data-testid="conversation-turn-user"]'
@@ -201,7 +219,7 @@
  function diagnostics(){
   scanRoots();
   return {
-   version:"0.2.0",avatarLoaded:!!atlasImage,avatarState,prefetch:true,spokenCount:spokenIds.size,promptEchoRemoved:lastEchoRemoved,mode:detectionMode,roots:roots.length, directSpacing:queryDeep(directBodySelector).length, directChecks:queryDeep(directBodySelector).slice(-5).map(n=>({spacingSiblings:Array.from(n.parentElement.children).filter(c=>c.hasAttribute("data-spacing")).length,toolbarSiblings:Array.from(n.parentElement.children).filter(c=>c.classList.contains("turn-action-controls")).length,toolbarActions:Array.from(n.parentElement.children).filter(c=>c.classList.contains("turn-action-controls")).reduce((sum,c)=>sum+c.querySelectorAll(actionSelector).length,0),renderedLength:(n.innerText||"").length,extractedLength:snapshot(n)?.text?.length||0})), actionBodies:confirmedBodies().length, actionChecks:queryDeep(actionSelector).slice(-6).map(n=>({toolbar:!!n.closest(".turn-action-controls"),turn:!!n.closest("[data-talvt-turn-state]"),owner:!!n.closest("[data-turn-key]"),body:!!bodyFromAction(n),extractedLength:snapshot(bodyFromAction(n))?.text?.length||0})), keyedTurns:keyedTurns().length, latestLength:latestSnapshot()?.text?.length||0, talvt:queryDeep("[data-talvt-turn-state]").length, talvtBodies:queryDeep("[data-talvt-turn-state]").map(talvtBody).filter(Boolean).length,
+   version:"0.2.1",avatarLoaded:!!atlasImage,avatarSource,avatarState,prefetch:true,spokenCount:spokenIds.size,promptEchoRemoved:lastEchoRemoved,mode:detectionMode,roots:roots.length, directSpacing:queryDeep(directBodySelector).length, directChecks:queryDeep(directBodySelector).slice(-5).map(n=>({spacingSiblings:Array.from(n.parentElement.children).filter(c=>c.hasAttribute("data-spacing")).length,toolbarSiblings:Array.from(n.parentElement.children).filter(c=>c.classList.contains("turn-action-controls")).length,toolbarActions:Array.from(n.parentElement.children).filter(c=>c.classList.contains("turn-action-controls")).reduce((sum,c)=>sum+c.querySelectorAll(actionSelector).length,0),renderedLength:(n.innerText||"").length,extractedLength:snapshot(n)?.text?.length||0})), actionBodies:confirmedBodies().length, actionChecks:queryDeep(actionSelector).slice(-6).map(n=>({toolbar:!!n.closest(".turn-action-controls"),turn:!!n.closest("[data-talvt-turn-state]"),owner:!!n.closest("[data-turn-key]"),body:!!bodyFromAction(n),extractedLength:snapshot(bodyFromAction(n))?.text?.length||0})), keyedTurns:keyedTurns().length, latestLength:latestSnapshot()?.text?.length||0, talvt:queryDeep("[data-talvt-turn-state]").length, talvtBodies:queryDeep("[data-talvt-turn-state]").map(talvtBody).filter(Boolean).length,
    talvtChecks:queryDeep("[data-talvt-turn-state]").slice(-5).map(t=>({owner:!!t.closest("[data-turn-key],[data-virtualized-turn]"),connected:t.isConnected,children:Array.from(t.children).map(n=>({tag:n.localName,spacing:n.hasAttribute("data-spacing"),toolbar:n.matches(".turn-action-controls"),actions:n.querySelectorAll(actionSelector).length,hidden:n.hidden,ariaHidden:n.getAttribute("aria-hidden"),textLength:(n.innerText||"").length})),extractedLength:snapshot(talvtBody(t))?.text?.length||0})),
    actionPaths:queryDeep(actionSelector).slice(-3).map(action=>{const chain=[];for(let n=action,i=0;n&&i<8;n=n.parentElement,i++){chain.push({node:structuralInfo(n),previous:n.previousElementSibling?structuralInfo(n.previousElementSibling):null});if(n.matches("main,body"))break;}return chain;}),
    assistant:queryDeep(selectors.assistant).length,user:queryDeep(selectors.user).length,
@@ -214,14 +232,14 @@
   return !!document.querySelector('button[data-testid="stop-button"],button[data-testid="stop-generating-button"],button[aria-label="Stop generating"],button[aria-label="Stop streaming"],button[aria-label="生成を停止"],button[aria-label="応答を停止"]');
  }
  function sync(){
-  for(const k of ["auto","emotion","avatar"])el(k).checked=!!cfg[k];
+  for(const k of ["auto","emotion","avatar","avatarMotion"])el(k).checked=!!cfg[k];
   for(const k of ["volume","speed","steps","voice","chunk"])el(k).value=String(cfg[k]);
   el("vol").textContent=cfg.volume+"%";renderAvatar();
  }
  chrome.storage.local.get("yvSettings").then(v=>{cfg={...defaults,...v.yvSettings};sync();initialized=true;status("準備完了。「音声テスト」で生成確認");}).catch(e=>status(String(e)));
  for(const k of Object.keys(defaults)){
   el(k).addEventListener("change",()=>{
-   let v=["auto","emotion","avatar"].includes(k)?el(k).checked:k==="voice"?el(k).value.trim():Number(el(k).value);
+   let v=["auto","emotion","avatar","avatarMotion"].includes(k)?el(k).checked:k==="voice"?el(k).value.trim():Number(el(k).value);
    if(k==="voice"&&!/^[a-zA-Z0-9_-]{1,64}$/.test(v)){status("音声IDが不正です");sync();return;}
    cfg[k]=v;sync();chrome.storage.local.set({yvSettings:cfg}).catch(e=>status(String(e)));
    if(playing){playing.volume=cfg.volume/100;playing.playbackRate=cfg.speed;}
@@ -232,7 +250,7 @@
  function stop(show=true){
   token++;phase="idle";avatarIdle();
   if(resumeGate){resumeGate(false);resumeGate=null;}
-  if(playing){playing.pause();playing.dispatchEvent(new Event("yv-stop"));playing=null;}
+  if(playing){playing.pause();playing.dispatchEvent(new Event("yv-stop"));playing=null;renderAvatar();}
   el("pause").textContent="一時停止";
   chrome.runtime.sendMessage({type:"yv-cancel"}).catch(()=>{});
   if(show)status("停止しました");
@@ -241,6 +259,7 @@
   const raw=atob(encoded),bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));
   const url=URL.createObjectURL(new Blob([bytes],{type:"audio/wav"})),audio=new Audio(url);
   playing=audio;audio.volume=cfg.volume/100;audio.playbackRate=cfg.speed;
+  for(const event of ["play","playing","pause","ended","waiting"])audio.addEventListener(event,()=>{if(playing===audio)renderAvatar();});
   try{
    const ended=new Promise((resolve,reject)=>{
     audio.addEventListener("ended",()=>resolve(true),{once:true});
@@ -260,7 +279,7 @@
    const ok=await ended;
    if(!ok&&my===token)throw Error("音声再生に失敗しました");
    return ok;
-  }finally{audio.pause();if(playing===audio)playing=null;URL.revokeObjectURL(url);}
+  }finally{audio.pause();if(playing===audio){playing=null;renderAvatar();}URL.revokeObjectURL(url);}
  }
  async function speak(text){
   if(phase!=="idle"){status("停止してから再生してください");return;}
