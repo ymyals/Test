@@ -7,7 +7,7 @@
  const host=document.createElement("div");host.id="yuzuki-voice-panel";
  host.style.cssText="position:fixed;right:16px;bottom:100px;z-index:2147483646";
  const root=host.attachShadow({mode:"open"});
- root.innerHTML='<style>:host{font:13px system-ui,sans-serif;color:#222} .panel{width:248px;background:#f9f5ff;border:1px solid #b9a8ce;border-radius:14px;padding:10px;box-shadow:0 5px 20px #0003;color:#30243c} header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px} button,input,select{font:inherit;color:inherit;color-scheme:light} select,input[type=text]{background:#fff;color:#30243c} button{background:#fff;border:1px solid #c9b9db;border-radius:7px;padding:5px 8px;cursor:pointer} button:hover{background:#eee3fa} button:disabled{opacity:.5;cursor:default} label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:7px 0} input[type=range]{width:100px} input[type=text]{width:100px;border:1px solid #c9b9db;border-radius:5px;padding:4px} .buttons{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} #status{font-size:12px;overflow-wrap:anywhere;max-height:100px;overflow:auto;margin:6px 0;color:#614b75} .small{font-size:11px;color:#78688a} [hidden]{display:none!important}</style><div class="panel"><header>🦊 Yuzuki Voice 0.1.6 <button id="collapse" title="折りたたむ">−</button></header><div id="body"><div id="status" role="status">初期化中</div><div id="diag" class="small">回答検知: 確認中</div><details><summary>読み上げ対象プレビュー</summary><div id="preview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;font-size:12px"></div></details><label>自動読み上げ<input id="auto" type="checkbox"></label><label>感情判定<input id="emotion" type="checkbox"></label><label>音量 <output id="vol"></output><input id="volume" type="range" min="0" max="100"></label><label>再生速度<select id="speed"><option value="0.8">0.8</option><option value="0.9">0.9</option><option value="1">1.0</option><option value="1.1">1.1</option><option value="1.2">1.2</option></select></label><label>Steps<select id="steps"><option>4</option><option>6</option><option>8</option></select></label><label>音声ID<input id="voice" type="text" maxlength="64"></label><label>分割文字数<select id="chunk"><option>60</option><option>100</option><option>140</option></select></label><div class="buttons"><button id="play">最新を再生</button><button id="pause">一時停止</button><button id="stop">停止</button><button id="health">接続確認</button><button id="test">音声テスト</button><button id="selection">選択範囲を再生</button><button id="report">診断コピー</button></div><p class="small">音声生成先: 127.0.0.1:8088</p></div></div>';
+ root.innerHTML='<style>:host{font:13px system-ui,sans-serif;color:#222} .panel{width:248px;background:#f9f5ff;border:1px solid #b9a8ce;border-radius:14px;padding:10px;box-shadow:0 5px 20px #0003;color:#30243c} header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px} button,input,select{font:inherit;color:inherit;color-scheme:light} select,input[type=text]{background:#fff;color:#30243c} button{background:#fff;border:1px solid #c9b9db;border-radius:7px;padding:5px 8px;cursor:pointer} button:hover{background:#eee3fa} button:disabled{opacity:.5;cursor:default} label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:7px 0} input[type=range]{width:100px} input[type=text]{width:100px;border:1px solid #c9b9db;border-radius:5px;padding:4px} .buttons{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} #status{font-size:12px;overflow-wrap:anywhere;max-height:100px;overflow:auto;margin:6px 0;color:#614b75} .small{font-size:11px;color:#78688a} [hidden]{display:none!important}</style><div class="panel"><header>🦊 Yuzuki Voice 0.1.7 <button id="collapse" title="折りたたむ">−</button></header><div id="body"><div id="status" role="status">初期化中</div><div id="diag" class="small">回答検知: 確認中</div><details><summary>読み上げ対象プレビュー</summary><div id="preview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;font-size:12px"></div></details><label>自動読み上げ<input id="auto" type="checkbox"></label><label>感情判定<input id="emotion" type="checkbox"></label><label>音量 <output id="vol"></output><input id="volume" type="range" min="0" max="100"></label><label>再生速度<select id="speed"><option value="0.8">0.8</option><option value="0.9">0.9</option><option value="1">1.0</option><option value="1.1">1.1</option><option value="1.2">1.2</option></select></label><label>Steps<select id="steps"><option>4</option><option>6</option><option>8</option></select></label><label>音声ID<input id="voice" type="text" maxlength="64"></label><label>分割文字数<select id="chunk"><option>60</option><option>100</option><option>140</option></select></label><div class="buttons"><button id="play">最新を再生</button><button id="pause">一時停止</button><button id="stop">停止</button><button id="health">接続確認</button><button id="test">音声テスト</button><button id="selection">選択範囲を再生</button><button id="report">診断コピー</button></div><p class="small">音声生成先: 127.0.0.1:8088</p></div></div>';
  document.documentElement.append(host);
  const el=id=>root.getElementById(id);
  const status=s=>{el("status").textContent=s;};
@@ -17,7 +17,7 @@
  };
  const turnSelector='[data-testid^="conversation-turn-"],article,[data-turn-id]';
  const actionSelector='[data-testid="good-response-turn-action-button"],[data-testid="bad-response-turn-action-button"],[data-testid="read-aloud-turn-action-button"],[data-testid="regenerate-turn-action-button"],button[aria-label="Good response"],button[aria-label="Bad response"],button[aria-label="Read aloud"],button[aria-label="良い回答"],button[aria-label="悪い回答"],button[aria-label="読み上げ"]';
- let roots=[document],rootScanAt=0,detectionMode="none", cachedAnswer=null, knownAtArm=new Set(), previousCompleted=new Set();
+ let roots=[document],rootScanAt=0,detectionMode="none", cachedAnswer=null, knownAtArm=new Set(), previousCompleted=new Set(), anchorAtArm=null;
  const nodeIds=new WeakMap();let nextNodeId=0;
  function localId(node){if(!nodeIds.has(node))nodeIds.set(node,"local-"+(++nextNodeId));return nodeIds.get(node);}
  const contentHints="p,li,blockquote,pre,h1,h2,h3,h4,[data-message-content],[data-testid=message-content],.markdown,.prose";
@@ -41,38 +41,54 @@
   }
   return true;
  }
- function selectTurnBody(turn){
-  if(!turn?.isConnected||!turn.closest("[data-turn-key]"))return null;
-  // Use the verified turn-local toolbar; do not rely on its visibility or an ancestor outside the turn.
-  const toolbars=Array.from(turn.querySelectorAll(".turn-action-controls"));
-  const toolbar=toolbars.find(n=>n.closest("[data-talvt-turn-state]")===turn&&n.querySelector(actionSelector));
-  if(!toolbar)return null;
+ function bodyFromAction(action){
+  if(!action?.isConnected)return null;
+  const toolbar=action.closest(".turn-action-controls");
+  const turn=toolbar?.closest("[data-talvt-turn-state]");
+  const owner=turn?.closest("[data-turn-key]");
+  if(!toolbar||!turn||!owner)return null;
   let branch=toolbar;
   while(branch.parentElement&&branch.parentElement!==turn)branch=branch.parentElement;
   if(branch.parentElement!==turn)return null;
-  const children=Array.from(turn.children);
-  const before=children.slice(0,children.indexOf(branch));
-  const safe=before.filter(n=>!n.matches("span,[hidden],button,form,textarea,[contenteditable=true]")&&!n.querySelector(".turn-action-controls")&&!n.matches(selectors.user)&&!n.querySelector(selectors.user));
-  const spaced=safe.filter(n=>n.hasAttribute("data-spacing"));
-  if(spaced.length===1)return spaced[0];
-  // Some responses omit data-spacing; accept only a single prose-bearing sibling.
-  const prose=safe.filter(n=>n.matches(contentHints)||n.querySelector(contentHints));
+  const bodies=[];
+  for(let child=branch.previousElementSibling;child;child=child.previousElementSibling){
+   if(child.matches("span,[hidden],button,form,textarea,[contenteditable=true]"))continue;
+   if(child.matches(selectors.user)||child.querySelector(selectors.user)||child.querySelector(".turn-action-controls"))continue;
+   if(child.hasAttribute("data-spacing"))bodies.push(child);
+  }
+  if(bodies.length===1)return bodies[0];
+  if(bodies.length>1)return null;
+  // Only the direct siblings of this reply toolbar are eligible.
+  const prose=Array.from(turn.children).slice(0,Array.from(turn.children).indexOf(branch)).filter(n=>!n.matches("span,[hidden],button,form,textarea,[contenteditable=true]")&&!n.matches(selectors.user)&&!n.querySelector(selectors.user)&&!n.querySelector(".turn-action-controls")&&n.querySelector("p,li,blockquote,h1,h2,h3,h4"));
   return prose.length===1?prose[0]:null;
  }
- function talvtBody(turn){return selectTurnBody(turn);}
+ function confirmedBodies(){
+  const found=new Set();
+  for(const action of queryDeep(actionSelector)){
+   const body=bodyFromAction(action);
+   if(body)found.add(body);
+  }
+  return Array.from(found).sort((a,b)=>a===b?0:a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
+ }
+ function talvtBody(turn){
+  const bodies=Array.from(new Set(Array.from(turn.querySelectorAll(actionSelector)).map(bodyFromAction).filter(n=>n&&n.closest("[data-talvt-turn-state]")===turn)));
+  return bodies.length===1?bodies[0]:null;
+ }
  function keyedTurns(){
-  return queryDeep("[data-turn-key]").filter(n=>n.isConnected&&!n.parentElement?.closest("[data-turn-key]"));
+  return queryDeep("[data-turn-key]").filter(n=>n.isConnected);
  }
  function latest(role){
   if(role==="assistant"){
-   const keyed=keyedTurns();
-   if(keyed.length){
-    // Fail closed if the newest mounted turn is not a confirmed assistant response.
-    const last=keyed.at(-1);
-    const bodies=Array.from(last.querySelectorAll("[data-talvt-turn-state]")).map(talvtBody).filter(Boolean);
-    if(bodies.length===1){detectionMode="talvt-exact";return bodies[0];}
-    detectionMode="waiting-turn";return null;
+   const bodies=confirmedBodies();
+   if(bodies.length){
+    const last=bodies.at(-1);
+    // Explicitly identified user turns after this reply mean it is not the latest reply.
+    const owner=last.closest("[data-turn-key]");
+    const laterUser=queryDeep(selectors.user).some(n=>owner&&!owner.contains(n)&&!!(owner.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING));
+    if(laterUser){detectionMode="waiting-turn";return null;}
+    detectionMode="action-exact";return last;
    }
+   if(keyedTurns().length){detectionMode="waiting-turn";return null;}
   }
   const candidates=queryDeep(selectors[role]).filter(visible);
   if(candidates.length){
@@ -117,7 +133,7 @@
  function diagnostics(){
   scanRoots();
   return {
-   version:"0.1.6",mode:detectionMode,roots:roots.length, keyedTurns:keyedTurns().length, latestLength:snapshot(latest("assistant"))?.text?.length||0, talvt:queryDeep("[data-talvt-turn-state]").length, talvtBodies:queryDeep("[data-talvt-turn-state]").map(talvtBody).filter(Boolean).length,
+   version:"0.1.7",mode:detectionMode,roots:roots.length, actionBodies:confirmedBodies().length, actionChecks:queryDeep(actionSelector).slice(-6).map(n=>({toolbar:!!n.closest(".turn-action-controls"),turn:!!n.closest("[data-talvt-turn-state]"),owner:!!n.closest("[data-turn-key]"),body:!!bodyFromAction(n),extractedLength:snapshot(bodyFromAction(n))?.text?.length||0})), keyedTurns:keyedTurns().length, latestLength:snapshot(latest("assistant"))?.text?.length||0, talvt:queryDeep("[data-talvt-turn-state]").length, talvtBodies:queryDeep("[data-talvt-turn-state]").map(talvtBody).filter(Boolean).length,
    talvtChecks:queryDeep("[data-talvt-turn-state]").slice(-5).map(t=>({owner:!!t.closest("[data-turn-key],[data-virtualized-turn]"),connected:t.isConnected,children:Array.from(t.children).map(n=>({tag:n.localName,spacing:n.hasAttribute("data-spacing"),toolbar:n.matches(".turn-action-controls"),actions:n.querySelectorAll(actionSelector).length,hidden:n.hidden,ariaHidden:n.getAttribute("aria-hidden"),textLength:(n.innerText||"").length})),extractedLength:snapshot(talvtBody(t))?.text?.length||0})),
    actionPaths:queryDeep(actionSelector).slice(-3).map(action=>{const chain=[];for(let n=action,i=0;n&&i<8;n=n.parentElement,i++){chain.push({node:structuralInfo(n),previous:n.previousElementSibling?structuralInfo(n.previousElementSibling):null});if(n.matches("main,body"))break;}return chain;}),
    assistant:queryDeep(selectors.assistant).length,user:queryDeep(selectors.user).length,
@@ -213,21 +229,22 @@
  el("health").onclick=async()=>{try{const r=await chrome.runtime.sendMessage({type:"yv-health"});status(r?.ok?"接続成功！":"接続失敗: "+(r?.error||"応答なし"));}catch(e){status("接続失敗: "+e.message);}};
  el("collapse").onclick=()=>{el("body").hidden=!el("body").hidden;el("collapse").textContent=el("body").hidden?"+":"−";};
  function knownAnswers(){
-  return new Set(keyedTurns().filter(n=>Array.from(n.querySelectorAll("[data-talvt-turn-state]")).some(talvtBody)).map(n=>n.getAttribute("data-turn-key")).filter(Boolean));
+  return new Set(confirmedBodies().map(n=>snapshot(n)?.id).filter(Boolean));
  }
  function arm(current){
   if(!cfg.auto||armed)return;
   knownAtArm=new Set(previousCompleted);
   if(current?.id)knownAtArm.add(current.id);
+  anchorAtArm=current?.node?.closest("[data-turn-key]")||current?.node||null;
   armed=true;pendingSince=Date.now();
  }
  function tick(){
   const now=Date.now(),live=snapshot(latest("assistant")),u=latest("user"),userKey=u?.getAttribute("data-message-id")||u?.closest("[data-turn-id]")?.getAttribute("data-turn-id")||u||null,g=generating();
   if(first||route!==location.pathname){
    const preserve=!first&&armed&&route==="/";
-   if(!preserve){if(!first)stop(false);cachedAnswer=null;knownAtArm.clear();previousCompleted.clear();armed=false;}
+   if(!preserve){if(!first)stop(false);cachedAnswer=null;knownAtArm.clear();previousCompleted.clear();anchorAtArm=null;armed=false;}
    route=location.pathname;first=false;lastUser=userKey;seenGenerating=g;
-   if(live?.text&&!preserve){cachedAnswer={id:live.id,text:live.text,mode:detectionMode};handled=live.id+"|"+live.text;}
+   if(live?.text&&!preserve){cachedAnswer={id:live.id,text:live.text,mode:detectionMode,node:live.node};handled=live.id+"|"+live.text;}
    previousCompleted=knownAnswers();
    sig=cachedAnswer?cachedAnswer.id+"|"+cachedAnswer.text:"";changedAt=now;return;
   }
@@ -237,13 +254,15 @@
   }
   if(userKey)lastUser=userKey;
   const s=live?.text?live:null,key=s?s.id+"|"+s.text:"";
-  cachedAnswer=s?{id:s.id,text:s.text,mode:detectionMode}:null;
+  cachedAnswer=s?{id:s.id,text:s.text,mode:detectionMode,node:s.node}:null;
   const preview=s?.text||"（確定した回答を取得できていません）";
   if(el("preview").textContent!==preview)el("preview").textContent=preview;
   if(key!==sig){sig=key;changedAt=now;}
-  el("diag").textContent="回答検知: "+(s?Array.from(s.text).length+"文字 ("+detectionMode+")":"なし")+" / "+(g?"回答生成中":armed?"次の回答待ち":cfg.auto?"自動ON":"自動OFF");
+  el("diag").textContent="回答検知: "+(s?Array.from(s.text).length+"文字 ("+detectionMode+")":"なし ("+detectionMode+")")+" / "+(g?"回答生成中":armed?"次の回答待ち":cfg.auto?"自動ON":"自動OFF");
   // Do not speak an older virtualized turn or a detached partial answer.
-  if(initialized&&cfg.auto&&armed&&!g&&live?.text&&s?.id===live.id&&key!==handled&&!knownAtArm.has(live.id)&&now-changedAt>1800&&now-pendingSince>1800&&phase==="idle"){
+  const owner=live?.node?.closest("[data-turn-key]")||live?.node;
+  const afterAnchor=!anchorAtArm?.isConnected||!!(owner&&owner!==anchorAtArm&&(anchorAtArm.compareDocumentPosition(owner)&Node.DOCUMENT_POSITION_FOLLOWING));
+  if(initialized&&cfg.auto&&armed&&!g&&live?.text&&s?.id===live.id&&key!==handled&&!knownAtArm.has(live.id)&&afterAnchor&&now-changedAt>1800&&now-pendingSince>1800&&phase==="idle"){
    handled=key;armed=false;speak(s.text);
   }
   for(const id of knownAnswers())previousCompleted.add(id);
