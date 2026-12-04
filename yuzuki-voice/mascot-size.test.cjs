@@ -1,0 +1,4 @@
+const test=require("node:test"),assert=require("node:assert/strict");const {mascotDisplaySize}=require("./mascot.js");
+test("legacy presets retained",()=>{for(const n of [144,200,260])assert.equal(mascotDisplaySize(n,{width:1920,height:1080}),n);});
+test("new sizes and automatic fit preserve viewport bounds",()=>{assert.equal(mascotDisplaySize(512,{width:1920,height:1080}),512);assert.equal(mascotDisplaySize(1024,{width:1920,height:1080}),646);assert.equal(mascotDisplaySize(0,{width:1920,height:1080}),646);assert.equal(mascotDisplaySize(0,{width:1920,height:2160}),1366);});
+test("small viewport fits and invalid settings fallback",()=>{assert.equal(mascotDisplaySize(768,{width:320,height:600}),290);assert.equal(mascotDisplaySize(999,{width:1920,height:1080}),200);assert.equal(mascotDisplaySize(0,{width:320,height:600},1),290);assert.equal(mascotDisplaySize(0,{width:20,height:50}),1);});
