@@ -144,7 +144,31 @@ function drawHairLayer(ctx,img,index,degrees){
  ctx.save();ctx.translate(x,y);ctx.rotate(degrees*Math.PI/180);ctx.translate(-x,-y);
  ctx.drawImage(img,cell%2*w,Math.floor(cell/2)*h,w,h,0,0,w,h);ctx.restore();
 }
-function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0]){
+// The third column holds four aligned accessory layers. The first two
+// columns remain identical in layout to the original hair atlas.
+function hasAccessories(img){return img?.naturalWidth===1536&&img?.naturalHeight===7680;}
+const YV_ACCESSORY_PIVOTS=[[162,148],[309,137],[145,531],[337,531]];
+function accessoryAngles(seconds,mood,level=0,pet=0,moving=true){
+ if(!moving||!Number.isFinite(seconds))return [0,0,0,0];
+ const gain=({sleeping:.22,sad:.5,thinking:.7,happy:1.2,surprised:1.15,affectionate:1.15})[mood]??1;
+ const l=Math.max(0,Math.min(1,Number(level)||0)),p=Math.max(0,Math.min(1,Number(pet)||0));
+ const t=seconds;
+ const head=2.5*gain+.65*l+.65*p,waist=3.5*gain+1*l+.9*p;
+ // Phase offsets approximate the delayed sway of suspended ornaments.
+ return [
+  Math.sin(t*2.35-.65)*head,
+  Math.sin(t*2.35-1.5)*head,
+  Math.sin(t*1.8-1.1)*waist,
+  Math.sin(t*1.8-2.05)*waist
+ ].map((n,i)=>Math.max(i<2?-4:-6,Math.min(i<2?4:6,n)));
+}
+function drawAccessoryLayer(ctx,img,index,degrees){
+ const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,[x,y]=YV_ACCESSORY_PIVOTS[index];
+ const limit=index<2?4:6,angle=Math.max(-limit,Math.min(limit,Number.isFinite(degrees)?degrees:0));
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle*Math.PI/180);ctx.translate(-x,-y);
+ ctx.drawImage(img,1024,index*h,w,h,0,0,w,h);ctx.restore();
+}
+function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],accessories=[0,0,0,0]){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(7,11);ctx.scale(.972,.972);
  for(let i=1;i<=3;i++){
@@ -158,6 +182,7 @@ function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0]){
  if([3072,6144,7680].includes(img.naturalHeight)&&[4,5,6].includes(face))ctx.drawImage(img,face%2*w,Math.floor(face/2)*h,w,h,0,0,w,h);
  if([6144,7680].includes(img.naturalHeight)&&Number.isInteger(emotion)&&emotion>=8&&emotion<=15&&face!==5&&face!==6)ctx.drawImage(img,emotion%2*w,Math.floor(emotion/2)*h,w,h,0,0,w,h);
  if(layered)drawHairLayer(ctx,img,2,ha[2]);
+ if(hasAccessories(img))for(let i=0;i<4;i++)drawAccessoryLayer(ctx,img,i,accessories[i]);
  ctx.restore();
 }
-if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,YV_PET_DURATION};
+if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,accessoryAngles,YV_PET_DURATION};
