@@ -42,20 +42,70 @@ function petStroke(state,x,y,now){
  if(turns>=2&&distance>=.24&&now-state.start>=180)return {state:null,trigger:true};
  return {state:{...state,x,last:now,dir,turns,distance},trigger:false};
 }
-function petMotion(elapsed,duration=3000){
+const YV_PET_DURATION=4600;
+function petMotion(elapsed,duration=YV_PET_DURATION){
  if(!Number.isFinite(elapsed)||!Number.isFinite(duration)||duration<=0||elapsed<0||elapsed>=duration)return 0;
- return Math.max(0,Math.min(1,elapsed/180,(duration-elapsed)/450));
+ const attack=Math.min(180,duration*.15),holdEnd=attack+Math.min(1400,duration*.35);
+ if(elapsed<attack)return elapsed/attack;
+ if(elapsed<holdEnd)return 1;
+ const t=(elapsed-holdEnd)/(duration-holdEnd);
+ return (1-t)*(1-t)*(1+2*t);
 }
-function drawBody(ctx,img,angles,face=-1,emotion=-1){
+function petEyes(elapsed){
+ if(!Number.isFinite(elapsed)||elapsed<70||elapsed>=YV_PET_DURATION)return "normal";
+ if(elapsed<2700)return "closed";
+ if(elapsed<4100)return "half";
+ return "normal";
+}
+// Localized horizontal strip deformation of the existing, aligned body cell.
+// Preserve the central face and clothing. Hair roots and ends of the region
+// are stationary, and the outer locks lag behind each other.
+function hairSway(seconds,mood,level=0,pet=0,moving=true){
+ if(!moving||!Number.isFinite(seconds))return [0,0];
+ const gain=({sleeping:.3,sad:.55,thinking:.65,happy:1.15,surprised:1.1,affectionate:1.1})[mood]??1;
+ const l=Math.max(0,Math.min(1,Number(level)||0)),p=Math.max(0,Math.min(1,Number(pet)||0));
+ const amp=(4.8*gain+1.5*l+1.5*p);
+ const t=seconds*1.9;
+ return [Math.sin(t)*amp,Math.sin(t-.85)*amp].map(v=>Math.max(-8,Math.min(8,v)));
+}
+const YV_HAIR_POINTS=[[180,160,315],[210,150,322],[240,135,340],[270,119,352],[300,110,358],[330,96,370],[350,90,375]];
+function hairBands(hair){
+ const left=Math.max(-8,Math.min(8,Number(hair?.[0])||0)),right=Math.max(-8,Math.min(8,Number(hair?.[1])||0));
+ if(Math.abs(left)+Math.abs(right)<.02)return [];
+ const bands=[];
+ for(let y=180;y<350;y+=10){
+  const h=Math.min(10,350-y),mid=y+h/2;
+  const i=YV_HAIR_POINTS.findIndex(p=>p[0]>=mid);
+  const a=YV_HAIR_POINTS[i-1],b=YV_HAIR_POINTS[i],t=(mid-a[0])/(b[0]-a[0]);
+  const x1=Math.round(a[1]+(b[1]-a[1])*t),x2=Math.round(a[2]+(b[2]-a[2])*t);
+  const weight=Math.pow(Math.sin(Math.PI*(mid-180)/170),1.6);
+  bands.push({y,h,x1,x2,dx1:left*weight,dx2:right*weight});
+ }
+ return bands;
+}
+function drawHairBody(ctx,img,hair){
+ const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,bands=hairBands(hair);
+ if(!bands.length){ctx.drawImage(img,0,0,w,h,0,0,w,h);return;}
+ ctx.drawImage(img,0,0,w,180,0,0,w,180);
+ for(const b of bands){
+  // Outside the selected hair regions the source/destination are identical.
+  // Empty margins absorb the shift; never composite a second copy of the hair.
+  ctx.drawImage(img,0,b.y,b.x1,b.h,b.dx1,b.y,b.x1-b.dx1,b.h);
+  ctx.drawImage(img,b.x1,b.y,b.x2-b.x1,b.h,b.x1,b.y,b.x2-b.x1,b.h);
+  ctx.drawImage(img,b.x2,b.y,w-b.x2,b.h,b.x2,b.y,w-b.x2+b.dx2,b.h);
+ }
+ ctx.drawImage(img,0,350,w,h-350,0,350,w,h-350);
+}
+function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0]){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(7,11);ctx.scale(.972,.972);
  for(let i=1;i<=3;i++){
   const [x,y]=YV_BODY_PIVOTS[i-1];ctx.save();ctx.translate(x,y);ctx.rotate(angles[i-1]*Math.PI/180);ctx.translate(-x,-y);
   ctx.drawImage(img,i%2*w,Math.floor(i/2)*h,w,h,0,0,w,h);ctx.restore();
  }
- ctx.drawImage(img,0,0,w,h,0,0,w,h);
+ drawHairBody(ctx,img,hair);
  if([3072,6144].includes(img.naturalHeight)&&[4,5,6].includes(face))ctx.drawImage(img,face%2*w,Math.floor(face/2)*h,w,h,0,0,w,h);
  if(img.naturalHeight===6144&&Number.isInteger(emotion)&&emotion>=8&&emotion<=15&&face!==5&&face!==6)ctx.drawImage(img,emotion%2*w,Math.floor(emotion/2)*h,w,h,0,0,w,h);
  ctx.restore();
 }
-if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion};
+if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,YV_PET_DURATION};
