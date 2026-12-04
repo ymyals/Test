@@ -1,4 +1,4 @@
-# Yuzuki Voice v0.1.0 (実験版)
+# Yuzuki Voice v0.1.1 (実験版)
 
 ChatGPTのブラウザ画面で最新の回答を検知し、手元の Irodori-TTS-Server で音声化する Chrome Manifest V3 拡張です。OpenAI API は使いません。既存のChatGPTの会話をそのまま利用します。
 
@@ -34,3 +34,7 @@ ChatGPTのブラウザ画面で最新の回答を検知し、手元の Irodori-T
 ## テスト
 
 Node.js があればフォルダ内で node --test core.test.cjs を実行できます。実際のChrome画面およびローカルTTSの統合テストは利用者のPCで行う必要があります。
+
+## 0.1.1 診断機能
+
+「音声テスト」は固定文を生成するため、回答検知と独立してAPIを確認できます。回答検知欄に文字数・生成状態を表示し、回答検知のDOM候補を増やしました。WAVはメモリで再生し、ファイル保存はしません。
