@@ -1,13 +1,19 @@
 "use strict";
 // Opt-in seated prototype; legacy atlas stays separate.
 const YV_SEATED_IDS=["ear_R_visible","ear_L_visible","hair_ahoge","tail_visible","pendant_R","pendant_L","lower_leg_R","lower_leg_L","body_remainder","eye_R_patch","eye_L_patch","mouth_patch"];
+// v2 adds visible-only material partitions; do not animate until hidden art exists.
+const YV_SEATED_NEW_IDS=["hair_back_L_visible","hair_back_R_visible","hair_front_L_visible","hair_front_R_visible","sleeve_ribbon_L_visible","sleeve_ribbon_R_visible","obi_bow_visible","obi_bell_visible","hair_ornament_L_visible","hair_ornament_R_visible"];
+const YV_SEATED_V2_IDS=[...YV_SEATED_IDS.slice(0,9),...YV_SEATED_NEW_IDS,...YV_SEATED_IDS.slice(9)];
 const YV_SEATED_MAX=4000000;
+const YV_SEATED_LABELS={hair_back_L_visible:"後ろ髪・左（可視部）",hair_back_R_visible:"後ろ髪・右（可視部）",hair_front_L_visible:"前側の毛束・左",hair_front_R_visible:"前側の毛束・右",sleeve_ribbon_L_visible:"袖リボン・左",sleeve_ribbon_R_visible:"袖リボン・右",obi_bow_visible:"帯の結び目",obi_bell_visible:"帯の鈴",hair_ornament_L_visible:"髪飾り・左",hair_ornament_R_visible:"髪飾り・右",body_remainder:"残りの本体",eye_L_patch:"目元・左",eye_R_patch:"目元・右",mouth_patch:"口元",ear_L_visible:"狐耳・左",ear_R_visible:"狐耳・右",hair_ahoge:"アホ毛",tail_visible:"尻尾",pendant_L:"袖先の房・左",pendant_R:"袖先の房・右",lower_leg_L:"膝下・左",lower_leg_R:"膝下・右"};
+function seatedLayerLabel(id){return YV_SEATED_LABELS[id]||id;}
 function seatedValidate(pack){
- if(!pack||pack.kind!=="yuzuki-seated"||pack.schemaVersion!==1||pack.width!==1024||pack.height!==1536||!Array.isArray(pack.layers)||pack.layers.length!==YV_SEATED_IDS.length)throw Error("座りモデルの形式が違います");
+ const ids=pack?.schemaVersion===1?YV_SEATED_IDS:pack?.schemaVersion===2?YV_SEATED_V2_IDS:null;
+ if(!pack||pack.kind!=="yuzuki-seated"||!ids||pack.width!==1024||pack.height!==1536||!Array.isArray(pack.layers)||pack.layers.length!==ids.length)throw Error("座りモデルの形式が違います");
  let bytes=0;
  for(let i=0;i<pack.layers.length;i++){
   const l=pack.layers[i];
-  if(!l||l.id!==YV_SEATED_IDS[i]||![l.x,l.y,l.w,l.h].every(Number.isInteger)||l.x<0||l.y<0||l.w<1||l.h<1||l.x+l.w>1024||l.y+l.h>1536||!Array.isArray(l.pivot)||l.pivot.length!==2||!l.pivot.every(Number.isFinite)||l.pivot[0]<0||l.pivot[0]>1024||l.pivot[1]<0||l.pivot[1]>1536||typeof l.png!=="string"||!l.png.startsWith("data:image/png;base64,"))throw Error("座りモデルのレイヤーが不正です: "+i);
+  if(!l||l.id!==ids[i]||![l.x,l.y,l.w,l.h].every(Number.isInteger)||l.x<0||l.y<0||l.w<1||l.h<1||l.x+l.w>1024||l.y+l.h>1536||!Array.isArray(l.pivot)||l.pivot.length!==2||!l.pivot.every(Number.isFinite)||l.pivot[0]<0||l.pivot[0]>1024||l.pivot[1]<0||l.pivot[1]>1536||typeof l.png!=="string"||!l.png.startsWith("data:image/png;base64,"))throw Error("座りモデルのレイヤーが不正です: "+i);
   bytes+=l.png.length;if(bytes>YV_SEATED_MAX)throw Error("座りモデルが大きすぎます");
  }
  return pack;
@@ -17,7 +23,7 @@ async function seatedLoad(pack){
  const layers=await Promise.all(pack.layers.map(l=>new Promise((resolve,reject)=>{
   const img=new Image();img.onload=()=>img.naturalWidth===l.w&&img.naturalHeight===l.h?resolve({...l,img}):reject(Error("画像サイズ不一致: "+l.id));img.onerror=()=>reject(Error("画像を読み込めません: "+l.id));img.src=l.png;
  })));
- return {layers};
+ return {layers,schemaVersion:pack.schemaVersion};
 }
 function seatedActive(cfg,model){return !!(cfg.fullBody&&cfg.seatedMode&&model);}
 const yvSeatClamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,Number.isFinite(v)?v:0));
@@ -53,9 +59,10 @@ function seatedPose(t,mood,voice=0,blink=false,pet=0,cfg={},moving=true){
  const gain=(mood==="sleeping"?.12:mood==="sad"?.35:mood==="happy"?1.35:1)*(1-.65*p);
  return {ears:[Math.sin(t*2.4)*.8*gain,Math.sin(t*2.4+.9)*.8*gain],hair:cfg.hairMotion?Math.sin(t*2.7)*1.2*gain:0,pendants:cfg.accessoryMotion?[Math.sin(t*2.1)*1.7*gain,Math.sin(t*2.1+.8)*1.7*gain]:[0,0],legs:cfg.legMotion?[Math.sin(t*2.3)*.65*gain,Math.sin(t*2.3+Math.PI)*.65*gain]:[0,0],eye:cfg.lipSync&&(blink||mood==="sleeping"||p>.75)?-.68:0,mouth:cfg.lipSync?-.42+.6*l:0};
 }
-function seatedDraw(ctx,model,pose,native=false){
+function seatedDraw(ctx,model,pose,native=false,excludedId=null){
  ctx.clearRect(0,0,native?1024:512,native?1536:768);ctx.save();if(!native)ctx.scale(.5,.5);
  for(const l of model.layers){
+  if(l.id===excludedId)continue;
   const {id,img,x,y,w,h,pivot}=l;
   if(id.startsWith("eye_")){seatedDrawPatch(ctx,l,pose.eye);continue;}
   if(id==="mouth_patch"){seatedDrawPatch(ctx,l,pose.mouth);continue;}
@@ -71,4 +78,4 @@ function seatedDraw(ctx,model,pose,native=false){
  }
  ctx.restore();
 }
-if(typeof module!=="undefined")module.exports={YV_SEATED_IDS,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw};
+if(typeof module!=="undefined")module.exports={YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw};
