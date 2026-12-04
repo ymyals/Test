@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Yuzuki Voice (experimental)",
+  "version": "0.1.0",
+  "description": "ChatGPTの回答をローカルのIrodori-TTSで読み上げます。",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8088/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ],
+      "js": [
+        "core.js",
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}
