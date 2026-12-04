@@ -1,4 +1,7 @@
-const test=require("node:test");const assert=require("node:assert/strict");const {bodyAngles,drawBody}=require("./body.js");
+const test=require("node:test");const assert=require("node:assert/strict");const {bodyAngles,drawBody,bodyFaceFrame}=require("./body.js");
 test("disabled motion",()=>assert.deepEqual(bodyAngles(1,"happy",1,false),[0,0,0]));
 test("limited rotations",()=>{for(let t=0;t<20;t+=.03)assert.ok(bodyAngles(t,"happy",1).every(n=>Math.abs(n)<=3));});
 test("layer order and balanced transforms",()=>{const a=[];const ctx=new Proxy({},{get:(_,k)=>(...v)=>a.push([k,...v])});drawBody(ctx,{},[0,0,0]);assert.deepEqual(a.filter(x=>x[0]==="drawImage").map(x=>x.slice(2,4)),[[512,0],[0,768],[512,768],[0,0]]);assert.equal(a.filter(x=>x[0]==="save").length,a.filter(x=>x[0]==="restore").length);});
+
+test("four face states and legacy fallback",()=>{assert.equal(bodyFaceFrame(true,false,true),-1);assert.equal(bodyFaceFrame(true,false,false),4);assert.equal(bodyFaceFrame(true,true,true),5);assert.equal(bodyFaceFrame(true,true,false),6);assert.equal(bodyFaceFrame(false,true,false),-1);});
+test("face overlay follows body and respects atlas height",()=>{for(const height of [1536,3072]){for(const frame of [-1,4,5,6]){const a=[];const ctx=new Proxy({},{get:(_,k)=>(...v)=>a.push([k,...v])});drawBody(ctx,{naturalHeight:height},[0,0,0],frame);const draws=a.filter(x=>x[0]==="drawImage");assert.equal(draws.length,height===3072&&frame>=4?5:4);if(draws.length===5)assert.deepEqual(draws.at(-1).slice(2,4),[frame%2*512,Math.floor(frame/2)*768]);assert.equal(a.filter(x=>x[0]==="save").length,a.filter(x=>x[0]==="restore").length);}}});
