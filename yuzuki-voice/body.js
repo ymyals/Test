@@ -1,6 +1,7 @@
 "use strict";
 const YV_BODY_WIDTH=512,YV_BODY_HEIGHT=768;
 const YV_BODY_PIVOTS=[[357,415],[172,82],[265,53]];
+const YV_BODY_LIMITS=[3.8,3.3,3.3],YV_ACCESSORY_LIMITS=[5,5,7.5,7.5];
 function bodyAngles(seconds,mood,level=0,moving=true,reaction=0,pet=0){
  if(!moving)return [0,0,0];
  const gain=({happy:1.25,affectionate:1.15,surprised:1.25,angry:.8,sad:.45,sleeping:.25,thinking:.65,shy:.75})[mood]??1;
@@ -8,10 +9,10 @@ function bodyAngles(seconds,mood,level=0,moving=true,reaction=0,pet=0){
  const t=Number.isFinite(seconds)?seconds:0;
  const r=Math.max(-1,Math.min(1,Number(reaction)||0));
  const p=Math.max(0,Math.min(1,Number(pet)||0));
- const ordinary=[Math.sin(t*1.8)*2.1*gain,Math.sin(t*2.3)*1.45*gain+Math.sin(t*10)*l*.65+r*1.3,Math.sin(t*2.3+.9)*1.45*gain+Math.sin(t*10+.5)*l*.65+r*.9];
+ const ordinary=[Math.sin(t*1.8)*2.5*gain,Math.sin(t*2.3)*1.7*gain+Math.sin(t*10)*l*.78+r*1.5,Math.sin(t*2.3+.9)*1.7*gain+Math.sin(t*10+.5)*l*.78+r*1.05];
  // Blend toward a gentle outward ear tilt and a faster tail wag.
- const pleased=[Math.sin(t*5.5)*3,-2.1+Math.sin(t*5)*.45,2.1+Math.sin(t*5+.9)*.45];
- return ordinary.map((n,i)=>Math.max(-3,Math.min(3,n*(1-p)+pleased[i]*p)));
+ const pleased=[Math.sin(t*5.5)*3.6,-2.4+Math.sin(t*5)*.55,2.4+Math.sin(t*5+.9)*.55];
+ return ordinary.map((n,i)=>Math.max(-YV_BODY_LIMITS[i],Math.min(YV_BODY_LIMITS[i],n*(1-p)+pleased[i]*p)));
 }
 // New atlases retain the four original body cells and add three transparent
 // overlays below. The original body image has an open mouth.
@@ -136,7 +137,7 @@ function drawHairBody(ctx,img,hair,bangs){
 const YV_HAIR_PIVOTS=[[177,169],[299,170],[228,53]];
 function layeredHairAngles(hair,bangs){
  const clamp=(v,limit)=>Math.max(-limit,Math.min(limit,Number.isFinite(v)?v:0));
- return [clamp((Number(hair?.[0])||0)*1.5/8,1.5),clamp((Number(hair?.[1])||0)*1.5/8,1.5),clamp((Number(bangs?.[1])||0)*3/2.1,3)];
+ return [clamp((Number(hair?.[0])||0)*1.9/8,1.9),clamp((Number(hair?.[1])||0)*1.9/8,1.9),clamp((Number(bangs?.[1])||0)*3.6/2.1,3.6)];
 }
 function drawHairLayer(ctx,img,index,degrees){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,[x,y]=YV_HAIR_PIVOTS[index];
@@ -153,18 +154,18 @@ function accessoryAngles(seconds,mood,level=0,pet=0,moving=true){
  const gain=({sleeping:.22,sad:.5,thinking:.7,happy:1.2,surprised:1.15,affectionate:1.15})[mood]??1;
  const l=Math.max(0,Math.min(1,Number(level)||0)),p=Math.max(0,Math.min(1,Number(pet)||0));
  const t=seconds;
- const head=2.5*gain+.65*l+.65*p,waist=3.5*gain+1*l+.9*p;
+ const head=3*gain+.8*l+.8*p,waist=4.2*gain+1.2*l+1.1*p;
  // Phase offsets approximate the delayed sway of suspended ornaments.
  return [
   Math.sin(t*2.35-.65)*head,
   Math.sin(t*2.35-1.5)*head,
   Math.sin(t*1.8-1.1)*waist,
   Math.sin(t*1.8-2.05)*waist
- ].map((n,i)=>Math.max(i<2?-4:-6,Math.min(i<2?4:6,n)));
+ ].map((n,i)=>Math.max(-YV_ACCESSORY_LIMITS[i],Math.min(YV_ACCESSORY_LIMITS[i],n)));
 }
 function drawAccessoryLayer(ctx,img,index,degrees){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,[x,y]=YV_ACCESSORY_PIVOTS[index];
- const limit=index<2?4:6,angle=Math.max(-limit,Math.min(limit,Number.isFinite(degrees)?degrees:0));
+ const limit=YV_ACCESSORY_LIMITS[index],angle=Math.max(-limit,Math.min(limit,Number.isFinite(degrees)?degrees:0));
  ctx.save();ctx.translate(x,y);ctx.rotate(angle*Math.PI/180);ctx.translate(-x,-y);
  ctx.drawImage(img,1024,index*h,w,h,0,0,w,h);ctx.restore();
 }
