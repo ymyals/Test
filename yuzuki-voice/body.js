@@ -148,7 +148,8 @@ function drawHairLayer(ctx,img,index,degrees){
 // The third column holds four aligned accessory layers. The first two
 // columns remain identical in layout to the original hair atlas.
 // A transparent extra column identifies the cord atlas without changing cell coordinates.
-function hasCords(img){return img?.naturalWidth===1537&&img?.naturalHeight===7680;}
+function hasCheekHair(img){return img?.naturalWidth===1538&&img?.naturalHeight===7680;}
+function hasCords(img){return (img?.naturalWidth===1537&&img?.naturalHeight===7680)||hasCheekHair(img);}
 function hasAccessories(img){return (img?.naturalWidth===1536&&img?.naturalHeight===7680)||hasCords(img);}
 const YV_CORD_PIVOTS=[[170,441],[317,439]];
 const YV_ACCESSORY_PIVOTS=[[162,148],[309,137],[145,531],[337,531]];
@@ -230,7 +231,23 @@ function drawClothBody(ctx,img,sleeves,ribbons){
  }
  if(y<h)ctx.drawImage(img,0,y,w,h-y,0,y,w,h-y);
 }
-function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],accessories=[0,0,0,0],sleeves=[0,0],ribbons=[0,0]){
+// Two cheek locks, separated from the body and face overlays. Their
+// small angular range protects the reconstructed area beneath each lock.
+const YV_CHEEK_PIVOTS=[[177,122],[291,117]];
+function cheekHairAngles(seconds,mood,level=0,pet=0,moving=true){
+ if(!moving||!Number.isFinite(seconds))return [0,0];
+ const gain=({sleeping:.22,sad:.5,thinking:.65,happy:1.15,surprised:1.1,affectionate:1.15})[mood]??1;
+ const l=Math.max(0,Math.min(1,Number(level)||0)),p=Math.max(0,Math.min(1,Number(pet)||0));
+ const amp=1.8*gain+.45*l+.5*p;
+ return [Math.sin(seconds*2.2-.7)*amp,Math.sin(seconds*2.2-1.5)*amp].map(n=>Math.max(-3,Math.min(3,n)));
+}
+function drawCheekHair(ctx,img,index,degrees){
+ const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,[x,y]=YV_CHEEK_PIVOTS[index];
+ const angle=Math.max(-3,Math.min(3,Number.isFinite(degrees)?degrees:0));
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle*Math.PI/180);ctx.translate(-x,-y);
+ ctx.drawImage(img,1024,(4+index)*h,w,h,0,0,w,h);ctx.restore();
+}
+function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],accessories=[0,0,0,0],sleeves=[0,0],ribbons=[0,0],cheekHair=[0,0]){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(7,11);ctx.scale(.972,.972);
  for(let i=1;i<=3;i++){
@@ -244,7 +261,8 @@ function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],acc
  if([3072,6144,7680].includes(img.naturalHeight)&&[4,5,6].includes(face))ctx.drawImage(img,face%2*w,Math.floor(face/2)*h,w,h,0,0,w,h);
  if([6144,7680].includes(img.naturalHeight)&&Number.isInteger(emotion)&&emotion>=8&&emotion<=15&&face!==5&&face!==6)ctx.drawImage(img,emotion%2*w,Math.floor(emotion/2)*h,w,h,0,0,w,h);
  if(layered)drawHairLayer(ctx,img,2,ha[2]);
+ if(hasCheekHair(img))for(let i=0;i<2;i++)drawCheekHair(ctx,img,i,cheekHair[i]);
  if(hasAccessories(img))for(let i=0;i<4;i++)drawAccessoryLayer(ctx,img,i,accessories[i]);
  ctx.restore();
 }
-if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,hasCords,accessoryAngles,sleeveSway,sleeveBands,ribbonSway,ribbonBands,YV_PET_DURATION};
+if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,hasCords,accessoryAngles,sleeveSway,sleeveBands,ribbonSway,ribbonBands,hasCheekHair,cheekHairAngles,YV_PET_DURATION};
