@@ -7,7 +7,7 @@
  const host=document.createElement("div");host.id="yuzuki-voice-panel";
  host.style.cssText="position:fixed;right:16px;bottom:100px;z-index:2147483646";
  const root=host.attachShadow({mode:"open"});
- root.innerHTML='<style>:host{font:13px system-ui,sans-serif;color:#222} .panel{width:248px;background:#f9f5ff;border:1px solid #b9a8ce;border-radius:14px;padding:10px;box-shadow:0 5px 20px #0003;color:#30243c} header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px} button,input,select{font:inherit;color:inherit;color-scheme:light} select,input[type=text]{background:#fff;color:#30243c} button{background:#fff;border:1px solid #c9b9db;border-radius:7px;padding:5px 8px;cursor:pointer} button:hover{background:#eee3fa} button:disabled{opacity:.5;cursor:default} label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:7px 0} input[type=range]{width:100px} input[type=text]{width:100px;border:1px solid #c9b9db;border-radius:5px;padding:4px} .buttons{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} #status{font-size:12px;overflow-wrap:anywhere;max-height:100px;overflow:auto;margin:6px 0;color:#614b75} .small{font-size:11px;color:#78688a} [hidden]{display:none!important}</style><div class="panel"><header>🦊 Yuzuki Voice 0.1.7 <button id="collapse" title="折りたたむ">−</button></header><div id="body"><div id="status" role="status">初期化中</div><div id="diag" class="small">回答検知: 確認中</div><details><summary>読み上げ対象プレビュー</summary><div id="preview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;font-size:12px"></div></details><label>自動読み上げ<input id="auto" type="checkbox"></label><label>感情判定<input id="emotion" type="checkbox"></label><label>音量 <output id="vol"></output><input id="volume" type="range" min="0" max="100"></label><label>再生速度<select id="speed"><option value="0.8">0.8</option><option value="0.9">0.9</option><option value="1">1.0</option><option value="1.1">1.1</option><option value="1.2">1.2</option></select></label><label>Steps<select id="steps"><option>4</option><option>6</option><option>8</option></select></label><label>音声ID<input id="voice" type="text" maxlength="64"></label><label>分割文字数<select id="chunk"><option>60</option><option>100</option><option>140</option></select></label><div class="buttons"><button id="play">最新を再生</button><button id="pause">一時停止</button><button id="stop">停止</button><button id="health">接続確認</button><button id="test">音声テスト</button><button id="selection">選択範囲を再生</button><button id="report">診断コピー</button></div><p class="small">音声生成先: 127.0.0.1:8088</p></div></div>';
+ root.innerHTML='<style>:host{font:13px system-ui,sans-serif;color:#222} .panel{width:248px;background:#f9f5ff;border:1px solid #b9a8ce;border-radius:14px;padding:10px;box-shadow:0 5px 20px #0003;color:#30243c} header{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px} button,input,select{font:inherit;color:inherit;color-scheme:light} select,input[type=text]{background:#fff;color:#30243c} button{background:#fff;border:1px solid #c9b9db;border-radius:7px;padding:5px 8px;cursor:pointer} button:hover{background:#eee3fa} button:disabled{opacity:.5;cursor:default} label{display:flex;justify-content:space-between;align-items:center;gap:6px;margin:7px 0} input[type=range]{width:100px} input[type=text]{width:100px;border:1px solid #c9b9db;border-radius:5px;padding:4px} .buttons{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px} #status{font-size:12px;overflow-wrap:anywhere;max-height:100px;overflow:auto;margin:6px 0;color:#614b75} .small{font-size:11px;color:#78688a} [hidden]{display:none!important}</style><div class="panel"><header>🦊 Yuzuki Voice 0.1.8 <button id="collapse" title="折りたたむ">−</button></header><div id="body"><div id="status" role="status">初期化中</div><div id="diag" class="small">回答検知: 確認中</div><details><summary>読み上げ対象プレビュー</summary><div id="preview" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;font-size:12px"></div></details><label>自動読み上げ<input id="auto" type="checkbox"></label><label>感情判定<input id="emotion" type="checkbox"></label><label>音量 <output id="vol"></output><input id="volume" type="range" min="0" max="100"></label><label>再生速度<select id="speed"><option value="0.8">0.8</option><option value="0.9">0.9</option><option value="1">1.0</option><option value="1.1">1.1</option><option value="1.2">1.2</option></select></label><label>Steps<select id="steps"><option>4</option><option>6</option><option>8</option></select></label><label>音声ID<input id="voice" type="text" maxlength="64"></label><label>分割文字数<select id="chunk"><option>60</option><option>100</option><option>140</option></select></label><div class="buttons"><button id="play">最新を再生</button><button id="pause">一時停止</button><button id="stop">停止</button><button id="health">接続確認</button><button id="test">音声テスト</button><button id="selection">選択範囲を再生</button><button id="report">診断コピー</button></div><p class="small">音声生成先: 127.0.0.1:8088</p></div></div>';
  document.documentElement.append(host);
  const el=id=>root.getElementById(id);
  const status=s=>{el("status").textContent=s;};
@@ -41,52 +41,34 @@
   }
   return true;
  }
- function bodyFromAction(action){
-  if(!action?.isConnected)return null;
-  const toolbar=action.closest(".turn-action-controls");
-  const turn=toolbar?.closest("[data-talvt-turn-state]");
-  const owner=turn?.closest("[data-turn-key]");
-  if(!toolbar||!turn||!owner)return null;
-  let branch=toolbar;
-  while(branch.parentElement&&branch.parentElement!==turn)branch=branch.parentElement;
-  if(branch.parentElement!==turn)return null;
-  const bodies=[];
-  for(let child=branch.previousElementSibling;child;child=child.previousElementSibling){
-   if(child.matches("span,[hidden],button,form,textarea,[contenteditable=true]"))continue;
-   if(child.matches(selectors.user)||child.querySelector(selectors.user)||child.querySelector(".turn-action-controls"))continue;
-   if(child.hasAttribute("data-spacing"))bodies.push(child);
-  }
-  if(bodies.length===1)return bodies[0];
-  if(bodies.length>1)return null;
-  // Only the direct siblings of this reply toolbar are eligible.
-  const prose=Array.from(turn.children).slice(0,Array.from(turn.children).indexOf(branch)).filter(n=>!n.matches("span,[hidden],button,form,textarea,[contenteditable=true]")&&!n.matches(selectors.user)&&!n.querySelector(selectors.user)&&!n.querySelector(".turn-action-controls")&&n.querySelector("p,li,blockquote,h1,h2,h3,h4"));
-  return prose.length===1?prose[0]:null;
- }
- function confirmedBodies(){
-  const found=new Set();
-  for(const action of queryDeep(actionSelector)){
-   const body=bodyFromAction(action);
-   if(body)found.add(body);
-  }
-  return Array.from(found).sort((a,b)=>a===b?0:a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
- }
+ const directBodySelector="[data-talvt-turn-state] > [data-spacing]";
  function talvtBody(turn){
-  const bodies=Array.from(new Set(Array.from(turn.querySelectorAll(actionSelector)).map(bodyFromAction).filter(n=>n&&n.closest("[data-talvt-turn-state]")===turn)));
+  if(!turn)return null;
+  const children=Array.from(turn.children);
+  const toolbar=children.find(n=>n.classList.contains("turn-action-controls"));
+  if(!toolbar||!toolbar.querySelector(actionSelector))return null;
+  const bodies=children.filter(n=>n.hasAttribute("data-spacing"));
   return bodies.length===1?bodies[0]:null;
  }
- function keyedTurns(){
-  return queryDeep("[data-turn-key]").filter(n=>n.isConnected);
+ function bodyFromAction(action){
+  return talvtBody(action?.closest("[data-talvt-turn-state]"));
  }
+ function confirmedBodies(){
+  return queryDeep(directBodySelector).filter(body=>{
+   const turn=body.parentElement;
+   return !!turn&&Array.from(turn.children).filter(n=>n.hasAttribute("data-spacing")).length===1&&Array.from(turn.children).some(n=>n.classList.contains("turn-action-controls")&&!!n.querySelector(actionSelector));
+  });
+ }
+ function keyedTurns(){return queryDeep("[data-turn-key]");}
  function latest(role){
   if(role==="assistant"){
    const bodies=confirmedBodies();
    if(bodies.length){
-    const last=bodies.at(-1);
-    // Explicitly identified user turns after this reply mean it is not the latest reply.
-    const owner=last.closest("[data-turn-key]");
-    const laterUser=queryDeep(selectors.user).some(n=>owner&&!owner.contains(n)&&!!(owner.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING));
-    if(laterUser){detectionMode="waiting-turn";return null;}
-    detectionMode="action-exact";return last;
+    const last=bodies.at(-1),owner=last.closest("[data-turn-key]");
+    if(queryDeep(selectors.user).some(n=>owner&&!owner.contains(n)&&!!(owner.compareDocumentPosition(n)&Node.DOCUMENT_POSITION_FOLLOWING))){
+     detectionMode="waiting-turn";return null;
+    }
+    detectionMode="direct-spacing";return last;
    }
    if(keyedTurns().length){detectionMode="waiting-turn";return null;}
   }
@@ -119,8 +101,9 @@
    return out;
   }
   for(const part of targets)copy.append(cloneVisible(part),"\n");
-  const text=cleanText(copy.textContent.replace(/^\s*(ChatGPT said:?|ChatGPT\s*の(?:発言|回答)[:：]?)\s*/i,""));
-  return {id:node.getAttribute("data-message-id")||node.closest("[data-message-id]")?.getAttribute("data-message-id")||node.closest("[data-turn-key]")?.getAttribute("data-turn-key")||node.closest("[data-content-search-turn-key]")?.getAttribute("data-content-search-turn-key")||node.closest("[data-turn-id]")?.getAttribute("data-turn-id")||node.closest("[data-testid^='conversation-turn-']")?.getAttribute("data-testid")||localId(node),node,text};
+  let text=cleanText(copy.textContent.replace(/^\s*(ChatGPT said:?|ChatGPT\s*の(?:発言|回答)[:：]?)\s*/i,""));
+  if(!text&&node.hasAttribute("data-spacing")&&!node.querySelector("pre,code,table,button,input,textarea,select,script,style,[role=button],[aria-hidden=true],.turn-action-controls"))text=cleanText(node.innerText||"");
+  return {id:node.closest("[data-turn-key]")?.getAttribute("data-turn-key")||node.getAttribute("data-message-id")||node.closest("[data-message-id]")?.getAttribute("data-message-id")||node.closest("[data-content-search-turn-key]")?.getAttribute("data-content-search-turn-key")||node.closest("[data-turn-id]")?.getAttribute("data-turn-id")||node.closest("[data-testid^='conversation-turn-']")?.getAttribute("data-testid")||localId(node),node,text};
  }
  function structuralInfo(n){
   return {tag:n.localName,
@@ -133,7 +116,7 @@
  function diagnostics(){
   scanRoots();
   return {
-   version:"0.1.7",mode:detectionMode,roots:roots.length, actionBodies:confirmedBodies().length, actionChecks:queryDeep(actionSelector).slice(-6).map(n=>({toolbar:!!n.closest(".turn-action-controls"),turn:!!n.closest("[data-talvt-turn-state]"),owner:!!n.closest("[data-turn-key]"),body:!!bodyFromAction(n),extractedLength:snapshot(bodyFromAction(n))?.text?.length||0})), keyedTurns:keyedTurns().length, latestLength:snapshot(latest("assistant"))?.text?.length||0, talvt:queryDeep("[data-talvt-turn-state]").length, talvtBodies:queryDeep("[data-talvt-turn-state]").map(talvtBody).filter(Boolean).length,
+   version:"0.1.8",mode:detectionMode,roots:roots.length, directSpacing:queryDeep(directBodySelector).length, directChecks:queryDeep(directBodySelector).slice(-5).map(n=>({spacingSiblings:Array.from(n.parentElement.children).filter(c=>c.hasAttribute("data-spacing")).length,toolbarSiblings:Array.from(n.parentElement.children).filter(c=>c.classList.contains("turn-action-controls")).length,toolbarActions:Array.from(n.parentElement.children).filter(c=>c.classList.contains("turn-action-controls")).reduce((sum,c)=>sum+c.querySelectorAll(actionSelector).length,0),renderedLength:(n.innerText||"").length,extractedLength:snapshot(n)?.text?.length||0})), actionBodies:confirmedBodies().length, actionChecks:queryDeep(actionSelector).slice(-6).map(n=>({toolbar:!!n.closest(".turn-action-controls"),turn:!!n.closest("[data-talvt-turn-state]"),owner:!!n.closest("[data-turn-key]"),body:!!bodyFromAction(n),extractedLength:snapshot(bodyFromAction(n))?.text?.length||0})), keyedTurns:keyedTurns().length, latestLength:snapshot(latest("assistant"))?.text?.length||0, talvt:queryDeep("[data-talvt-turn-state]").length, talvtBodies:queryDeep("[data-talvt-turn-state]").map(talvtBody).filter(Boolean).length,
    talvtChecks:queryDeep("[data-talvt-turn-state]").slice(-5).map(t=>({owner:!!t.closest("[data-turn-key],[data-virtualized-turn]"),connected:t.isConnected,children:Array.from(t.children).map(n=>({tag:n.localName,spacing:n.hasAttribute("data-spacing"),toolbar:n.matches(".turn-action-controls"),actions:n.querySelectorAll(actionSelector).length,hidden:n.hidden,ariaHidden:n.getAttribute("aria-hidden"),textLength:(n.innerText||"").length})),extractedLength:snapshot(talvtBody(t))?.text?.length||0})),
    actionPaths:queryDeep(actionSelector).slice(-3).map(action=>{const chain=[];for(let n=action,i=0;n&&i<8;n=n.parentElement,i++){chain.push({node:structuralInfo(n),previous:n.previousElementSibling?structuralInfo(n.previousElementSibling):null});if(n.matches("main,body"))break;}return chain;}),
    assistant:queryDeep(selectors.assistant).length,user:queryDeep(selectors.user).length,
@@ -229,7 +212,7 @@
  el("health").onclick=async()=>{try{const r=await chrome.runtime.sendMessage({type:"yv-health"});status(r?.ok?"接続成功！":"接続失敗: "+(r?.error||"応答なし"));}catch(e){status("接続失敗: "+e.message);}};
  el("collapse").onclick=()=>{el("body").hidden=!el("body").hidden;el("collapse").textContent=el("body").hidden?"+":"−";};
  function knownAnswers(){
-  return new Set(confirmedBodies().map(n=>snapshot(n)?.id).filter(Boolean));
+  return new Set(confirmedBodies().map(n=>n.closest("[data-turn-key]")?.getAttribute("data-turn-key")||snapshot(n)?.id).filter(Boolean));
  }
  function arm(current){
   if(!cfg.auto||armed)return;
@@ -273,7 +256,7 @@
   const s=snapshot(latest("assistant"));
   if(s?.text)handled=s.id+"|"+s.text;
   if(phase!=="idle")stop(false);
-  armed=false;for(const id of knownAnswers())previousCompleted.add(id);arm(s);
+  armed=false;for(const n of keyedTurns()){const id=n.getAttribute("data-turn-key");if(id)previousCompleted.add(id);}for(const id of knownAnswers())previousCompleted.add(id);arm(s);
  }
  document.addEventListener("click",e=>{
   if(e.target instanceof Element&&e.target.closest('button[data-testid="send-button"],button[aria-label="Send prompt"],button[aria-label="Send message"],button[aria-label="メッセージを送信"],button[aria-label="送信"]'))armFromComposer();
