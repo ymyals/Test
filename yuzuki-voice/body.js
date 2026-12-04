@@ -148,7 +148,8 @@ function drawHairLayer(ctx,img,index,degrees){
 // The third column holds four aligned accessory layers. The first two
 // columns remain identical in layout to the original hair atlas.
 // A transparent extra column identifies the cord atlas without changing cell coordinates.
-function hasLegs(img){return img?.naturalWidth===1540&&img?.naturalHeight===7680;}
+function hasJoints(img){return img?.naturalWidth===2048&&img?.naturalHeight===7680;}
+function hasLegs(img){return (img?.naturalWidth===1540&&img?.naturalHeight===7680)||hasJoints(img);}
 function hasArms(img){return (img?.naturalWidth===1539&&img?.naturalHeight===7680)||hasLegs(img);}
 function hasCheekHair(img){return (img?.naturalWidth===1538&&img?.naturalHeight===7680)||hasArms(img);}
 function hasCords(img){return (img?.naturalWidth===1537&&img?.naturalHeight===7680)||hasCheekHair(img);}
@@ -278,25 +279,71 @@ function armStep(state,now,mood,level=0,pet=0,enabled=true){
  const prev=valid?state.pose:[0,0],dt=valid?Math.min(100,now-state.last):33,a=1-Math.exp(-dt/95);
  return {mood,started,last:now,pose:target.map((v,i)=>prev[i]+(v-prev[i])*a)};
 }
-function drawArmLayer(ctx,img,index,degrees,sleeves){
- const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,[x,y]=YV_ARM_PIVOTS[index],row=(6+index)*h;
- const angle=index===0?Math.max(0,Math.min(5,Number(degrees)||0)):Math.max(-7,Math.min(0,Number(degrees)||0));
- ctx.save();ctx.translate(x,y);ctx.rotate(angle*Math.PI/180);ctx.translate(-x,-y);
- // Preserve the old sleeve option on the separated cloth, with a smaller
- // deformation so it does not fight the shoulder motion. Hands stay fixed.
+// Joint pose: left/right elbow, left/right wrist, left/right knee.
+const YV_ELBOW_SEAM=305,YV_WRIST_PIVOTS=[[110,393],[361,393]];
+const yvJointClamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,Number.isFinite(n)?n:0));
+function jointTarget(seconds,mood,age,level=0,pet=0){
+ const t=Number.isFinite(seconds)?seconds:0,a=Math.max(0,Number.isFinite(age)?age:0),l=yvJointClamp(level,0,1),p=yvJointClamp(pet,0,1);
+ const pulse=(start,duration)=>{const u=(a-start)/duration;return u>0&&u<1?Math.sin(Math.PI*u)**2:0;};
+ let e=[.35+.3*Math.sin(t*1.7),.35+.3*Math.sin(t*1.7-.7)],w=[.6*Math.sin(t*2),.6*Math.sin(t*2-.8)],k=[0,0];
+ switch(mood){
+ case "happy":e[0]+=1.6+1.1*pulse(0,.64);e[1]+=1.6+1.1*pulse(.12,.64);w[0]+=2*pulse(0,.64);w[1]-=2*pulse(.12,.64);k=[.8*pulse(0,.64),.8*pulse(.64,.58)];break;
+ case "surprised":e=e.map(n=>n+2.4*pulse(0,.52));w=[2.5*pulse(0,.52),-2.5*pulse(0,.52)];k=[.8*pulse(0,.52),.8*pulse(0,.52)];break;
+ case "affectionate":e[1]+=1.5*pulse(0,1.3);w[1]+=4*Math.sin(a*2*Math.PI/.65)*Math.max(pulse(0,.65),pulse(.65,.65));break;
+ case "thinking":e[0]+=1.1;w[0]+=.9;break;
+ case "angry":e=e.map(n=>n+.5);k=[.9*pulse(0,.4)+.7*pulse(.8,.4),.9*pulse(.4,.4)];break;
+ case "shy":case "sad":e=e.map(n=>n*.3);w=w.map(n=>n*.25);break;
+ case "sleeping":e=[0,0];w=[0,0];break;
+ }
+ if(mood!=="sleeping"){e=e.map(n=>n+.2*l);w=w.map(n=>n*(1+.1*l));}
+ return [yvJointClamp(e[0]*(1-p),0,3),-yvJointClamp(e[1]*(1-p),0,3),yvJointClamp(w[0]*(1-p),-4,4),yvJointClamp(w[1]*(1-p),-4,4),yvJointClamp(k[0]*(1-p),0,.9),-yvJointClamp(k[1]*(1-p),0,.9)];
+}
+function jointStep(state,now,mood,level=0,pet=0,enabled=true,armOn=true,legOn=true){
+ if(!enabled||!Number.isFinite(now))return {mood:null,started:0,last:0,pose:[0,0,0,0,0,0]};
+ const valid=!!state&&state.mood!==null&&Number.isFinite(state.last)&&now>=state.last&&now-state.last<1000;
+ const started=valid&&state.mood===mood?state.started:now,dt=valid?Math.min(100,now-state.last):33,a=1-Math.exp(-dt/90);
+ const target=jointTarget(now/1000,mood,(now-started)/1000,level,pet),prev=valid?state.pose:[0,0,0,0,0,0];
+ const pose=target.map((v,i)=>((i<4&&!armOn)||(i>=4&&!legOn))?0:prev[i]+(v-prev[i])*a);
+ return {mood,started,last:now,pose};
+}
+function elbowMatrix(index,degrees){
+ const angle=index===0?yvJointClamp(degrees,0,3):yvJointClamp(degrees,-3,0);
+ const k=-Math.tan(angle*Math.PI/180);
+ return [1,0,k,1,-k*YV_ELBOW_SEAM,0];
+}
+function drawSleeveCell(ctx,img,col,row,index,sleeves){
+ const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
  const shifts=[0,0];shifts[index]=(Number(sleeves?.[index])||0)*.35;
  const bands=sleeveBands(shifts);
- if(!bands.length)ctx.drawImage(img,1024,row,w,h,0,0,w,h);
+ if(!bands.length)ctx.drawImage(img,col,row,w,h,0,0,w,h);
  else{
-  ctx.drawImage(img,1024,row,w,420,0,0,w,420);
+  ctx.drawImage(img,col,row,w,420,0,0,w,420);
   for(const b of bands){
    const ids=index===0?[0,1,2,5]:[0,3,4,5];
    for(let j=0;j<ids.length-1;j++){
     const a=ids[j],z=ids[j+1];
-    ctx.drawImage(img,1024+b.src[a],row+b.y,b.src[z]-b.src[a],b.h,b.dst[a],b.y,b.dst[z]-b.dst[a],b.h);
+    ctx.drawImage(img,col+b.src[a],row+b.y,b.src[z]-b.src[a],b.h,b.dst[a],b.y,b.dst[z]-b.dst[a],b.h);
    }
   }
-  ctx.drawImage(img,1024,row+560,w,h-560,0,560,w,h-560);
+  ctx.drawImage(img,col,row+560,w,h-560,0,560,w,h-560);
+ }
+}
+function drawArmLayer(ctx,img,index,degrees,sleeves,joints=[]){
+ const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT,[x,y]=YV_ARM_PIVOTS[index],row=(6+index)*h;
+ const angle=index===0?Math.max(0,Math.min(5,Number(degrees)||0)):Math.max(-7,Math.min(0,Number(degrees)||0));
+ const elbow=index===0?yvJointClamp(joints[index],0,3):yvJointClamp(joints[index],-3,0);
+ const wrist=yvJointClamp(joints[2+index],-4,4);
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle*Math.PI/180);ctx.translate(-x,-y);
+ // Exact old art at rest, and unchanged legacy render path.
+ if(!hasJoints(img)||(Math.abs(elbow)<.025&&Math.abs(wrist)<.025))drawSleeveCell(ctx,img,1024,row,index,sleeves);
+ else{
+  ctx.drawImage(img,1536,index*h,w,h,0,0,w,h);
+  ctx.save();ctx.transform(...elbowMatrix(index,elbow));
+  drawSleeveCell(ctx,img,1536,(2+index)*h,index,sleeves);
+  const [wx,wy]=YV_WRIST_PIVOTS[index];
+  ctx.save();ctx.translate(wx,wy);ctx.rotate(wrist*Math.PI/180);ctx.translate(-wx,-wy);
+  ctx.drawImage(img,1536,(4+index)*h,w,h,0,0,w,h);ctx.restore();
+  ctx.restore();
  }
  ctx.restore();
 }
@@ -334,13 +381,19 @@ function legMatrix(index,degrees){
  const k=-Math.tan(angle*Math.PI/180),sy=1-Math.abs(angle)/YV_LEG_MAX*.014;
  return [1,0,k,sy,-k*YV_LEG_SEAM,YV_LEG_SEAM*(1-sy)];
 }
-function drawLegLayer(ctx,img,index,degrees){
+function kneeMatrix(index,degrees,knee){
+ const angle=index===0?yvJointClamp(degrees,0,2.4):yvJointClamp(degrees,-2.4,0);
+ const extra=index===0?yvJointClamp(knee,0,.9):yvJointClamp(knee,-.9,0);
+ const k=-Math.tan((angle+extra)*Math.PI/180),sy=1-Math.abs(angle)/2.4*.014-Math.abs(extra)/.9*.008;
+ return [1,0,k,sy,-k*YV_LEG_SEAM,YV_LEG_SEAM*(1-sy)];
+}
+function drawLegLayer(ctx,img,index,degrees,knee=0){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
- ctx.save();ctx.transform(...legMatrix(index,degrees));
+ ctx.save();ctx.transform(...(hasJoints(img)?kneeMatrix(index,degrees,knee):legMatrix(index,degrees)));
  ctx.drawImage(img,1024,(8+index)*h,w,h,0,0,w,h);
  ctx.restore();
 }
-function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],accessories=[0,0,0,0],sleeves=[0,0],ribbons=[0,0],cheekHair=[0,0],arms=[0,0],legs=[0,0]){
+function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],accessories=[0,0,0,0],sleeves=[0,0],ribbons=[0,0],cheekHair=[0,0],arms=[0,0],legs=[0,0],joints=[0,0,0,0,0,0]){
  const w=YV_BODY_WIDTH,h=YV_BODY_HEIGHT;
  ctx.clearRect(0,0,w,h);ctx.save();ctx.translate(7,11);ctx.scale(.972,.972);
  for(let i=1;i<=3;i++){
@@ -349,7 +402,7 @@ function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],acc
  }
  const layered=img.naturalHeight===7680;
  const ha=layered?layeredHairAngles(hair,bangs):null;
- if(layered){if(hasLegs(img))for(let i=0;i<2;i++)drawLegLayer(ctx,img,i,legs[i]);drawClothBody(ctx,img,sleeves,ribbons);if(hasArms(img))for(let i=0;i<2;i++)drawArmLayer(ctx,img,i,arms[i],sleeves);drawHairLayer(ctx,img,0,ha[0]);drawHairLayer(ctx,img,1,ha[1]);}
+ if(layered){if(hasLegs(img))for(let i=0;i<2;i++)drawLegLayer(ctx,img,i,legs[i],joints[4+i]);drawClothBody(ctx,img,sleeves,ribbons);if(hasArms(img))for(let i=0;i<2;i++)drawArmLayer(ctx,img,i,arms[i],sleeves,joints);drawHairLayer(ctx,img,0,ha[0]);drawHairLayer(ctx,img,1,ha[1]);}
  else drawHairBody(ctx,img,hair,bangs);
  if([3072,6144,7680].includes(img.naturalHeight)&&[4,5,6].includes(face))ctx.drawImage(img,face%2*w,Math.floor(face/2)*h,w,h,0,0,w,h);
  if([6144,7680].includes(img.naturalHeight)&&Number.isInteger(emotion)&&emotion>=8&&emotion<=15&&face!==5&&face!==6)ctx.drawImage(img,emotion%2*w,Math.floor(emotion/2)*h,w,h,0,0,w,h);
@@ -358,4 +411,4 @@ function drawBody(ctx,img,angles,face=-1,emotion=-1,hair=[0,0],bangs=[0,0,0],acc
  if(hasAccessories(img))for(let i=0;i<4;i++)drawAccessoryLayer(ctx,img,i,accessories[i]);
  ctx.restore();
 }
-if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,hasCords,accessoryAngles,sleeveSway,sleeveBands,ribbonSway,ribbonBands,hasCheekHair,cheekHairAngles,hasArms,armTarget,armStep,hasLegs,legTarget,legStep,legMatrix,YV_PET_DURATION};
+if(typeof module!=="undefined")module.exports={bodyAngles,drawBody,bodyFaceFrame,bodyEmotionFrame,earReaction,petStroke,petMotion,petEyes,hairSway,hairBands,bangSway,bangBands,layeredHairAngles,hasAccessories,hasCords,accessoryAngles,sleeveSway,sleeveBands,ribbonSway,ribbonBands,hasCheekHair,cheekHairAngles,hasArms,armTarget,armStep,hasLegs,legTarget,legStep,legMatrix,hasJoints,jointTarget,jointStep,elbowMatrix,kneeMatrix,YV_PET_DURATION};
