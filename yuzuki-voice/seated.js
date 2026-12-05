@@ -10,13 +10,57 @@ const YV_SEATED_V3_IDS=[...YV_SEATED_V2_IDS.slice(0,-3),...YV_SEATED_BODY_IDS,..
 // v4: visible-only head and upper-leg partitions. No hidden artwork yet.
 const YV_SEATED_HEAD_IDS=["hair_pin_visible","face_skin_visible","neck_visible","bangs_center_visible","bangs_R_visible","bangs_L_visible","upper_leg_R_visible","upper_leg_L_visible"];
 const YV_SEATED_V4_IDS=[...YV_SEATED_V3_IDS.slice(0,-3),...YV_SEATED_HEAD_IDS,...YV_SEATED_V3_IDS.slice(-3)];
+// v5: original-master visible face partitions, not hidden anatomy.
+const YV_SEATED_FACE_RULES={"eye_R_patch":[["eye_R_iris_visible",[[463,300],[466,296],[472,293],[482,291],[490,292],[497,296],[502,302],[504,309],[505,318],[502,324],[495,327],[486,332],[478,332],[472,328],[468,323],[464,315],[462,307]]],["eye_R_lash_visible",[[439,321],[444,313],[446,303],[451,296],[451,289],[458,292],[464,286],[474,283],[484,283],[493,284],[502,289],[508,298],[500,294],[490,291],[480,291],[471,294],[464,300],[461,307],[459,316],[460,325],[454,323],[447,320]]],["eye_R_white_visible",[[462,302],[461,309],[464,318],[471,328],[478,332],[468,333],[460,330],[455,325],[454,318],[456,310]]]],"eye_L_patch":[["eye_L_iris_visible",[[569,280],[573,273],[580,269],[588,268],[596,270],[602,274],[608,282],[609,290],[607,299],[602,305],[597,307],[580,307],[575,304],[571,298],[569,290]]],["eye_L_lash_visible",[[558,282],[561,273],[568,266],[576,261],[586,257],[598,258],[607,255],[605,260],[615,263],[622,268],[630,276],[635,278],[627,286],[619,298],[617,289],[611,278],[603,272],[595,269],[586,268],[577,271],[570,277],[566,284]]],["eye_L_white_visible",[[609,279],[616,282],[619,288],[618,296],[612,303],[605,307],[600,307],[605,302],[608,295],[610,287]]]],"mouth_patch":[["mouth_teeth_visible",[[534,347],[539,344],[547,341],[555,340],[562,341],[559,343],[551,344],[543,345],[537,347]]],["mouth_inner_visible",[[531,350],[535,347],[543,345],[551,344],[559,342],[565,341],[567,345],[568,351],[565,357],[560,362],[552,364],[544,363],[537,359],[533,355]]]]};
+const YV_SEATED_V5_IDS=YV_SEATED_V4_IDS.flatMap(id=>[id,...(YV_SEATED_FACE_RULES[id]||[]).map(r=>r[0])]);
 const YV_SEATED_MAX=4000000;
 const YV_SEATED_LABELS={hair_back_L_visible:"後ろ髪・左（可視部）",hair_back_R_visible:"後ろ髪・右（可視部）",hair_front_L_visible:"前側の毛束・左",hair_front_R_visible:"前側の毛束・右",sleeve_ribbon_L_visible:"袖リボン・左",sleeve_ribbon_R_visible:"袖リボン・右",obi_bow_visible:"帯の結び目",obi_bell_visible:"帯の鈴",hair_ornament_L_visible:"髪飾り・左",hair_ornament_R_visible:"髪飾り・右",body_remainder:"残りの本体",eye_L_patch:"目元・左",eye_R_patch:"目元・右",mouth_patch:"口元",ear_L_visible:"狐耳・左",ear_R_visible:"狐耳・右",hair_ahoge:"アホ毛",tail_visible:"尻尾",pendant_L:"袖先の房・左",pendant_R:"袖先の房・右",lower_leg_L:"膝下・左",lower_leg_R:"膝下・右"};
 Object.assign(YV_SEATED_LABELS,{hand_R_visible:"手・右（可視部）",hand_L_visible:"手・左（可視部）",upper_arm_R_visible:"上腕・右（可視部）",upper_arm_L_visible:"上腕・左（可視部）",chest_kimono_visible:"胸元の着物",sleeve_R_visible:"袖・右（可視部）",sleeve_L_visible:"袖・左（可視部）",kimono_hem_visible:"着物の前裾",drape_R_visible:"垂れ布・右",drape_L_visible:"垂れ布・左"});
 Object.assign(YV_SEATED_LABELS,{hair_pin_visible:"小さな髪飾り（可視部）",face_skin_visible:"顔の肌（粗分離）",neck_visible:"首（可視部）",bangs_center_visible:"前髪・中央（可視部）",bangs_R_visible:"前髪・右（可視部）",bangs_L_visible:"前髪・左（可視部）",upper_leg_R_visible:"膝上・右（可視部）",upper_leg_L_visible:"膝上・左（可視部）"});
+Object.assign(YV_SEATED_LABELS,{eye_R_iris_visible:"虹彩・右（可視部）",eye_L_iris_visible:"虹彩・左（可視部）",eye_R_lash_visible:"まつげ・右（可視部）",eye_L_lash_visible:"まつげ・左（可視部）",eye_R_white_visible:"白目・右（可視部）",eye_L_white_visible:"白目・左（可視部）",mouth_teeth_visible:"歯（可視部）",mouth_inner_visible:"口内（可視部）"});
 function seatedLayerLabel(id){return YV_SEATED_LABELS[id]||id;}
+function seatedInside(x,y,poly){
+ let hit=false;
+ for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+  const [a,b]=poly[i],[c,d]=poly[j];
+  if((b>y)!==(d>y)&&x<(c-a)*(y-b)/(d-b)+a)hit=!hit;
+ }
+ return hit;
+}
+// Partition each pixel exactly once. Browser converter supports v4 only.
+function seatedPartitionPixels(data,w,h,x,y,rules){
+ const rest=new Uint8ClampedArray(data),parts=[];
+ for(const [id,poly] of rules){
+  const pixels=new Uint8ClampedArray(data.length);let minX=w,minY=h,maxX=-1,maxY=-1;
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+   const k=(j*w+i)*4;
+   if(!rest[k+3]||!seatedInside(x+i+.5,y+j+.5,poly))continue;
+   pixels.set(rest.subarray(k,k+4),k);rest.fill(0,k,k+4);
+   minX=Math.min(minX,i);minY=Math.min(minY,j);maxX=Math.max(maxX,i);maxY=Math.max(maxY,j);
+  }
+  if(maxX<0)throw Error("分離対象が空です: "+id);
+  parts.push({id,pixels,box:[minX,minY,maxX+1,maxY+1]});
+ }
+ return {rest,parts};
+}
+async function seatedUpgradeFace(pack){
+ seatedValidate(pack);
+ if(pack.schemaVersion!==4)throw Error("40レイヤーのv0.7モデルのみ変換できます");
+ const model=await seatedLoad(pack),layers=[];
+ for(let i=0;i<pack.layers.length;i++){
+  const l=pack.layers[i],rules=YV_SEATED_FACE_RULES[l.id];
+  if(!rules){layers.push(l);continue;}
+  const c=document.createElement("canvas");c.width=l.w;c.height=l.h;const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(model.layers[i].img,0,0);
+  const input=ctx.getImageData(0,0,l.w,l.h);
+  const {rest,parts}=seatedPartitionPixels(input.data,l.w,l.h,l.x,l.y,rules);
+  function png(pixels,box){ctx.putImageData(new ImageData(pixels,l.w,l.h),0,0);if(!box)return c.toDataURL("image/png");const out=document.createElement("canvas");const [x,y,r,b]=box;out.width=r-x;out.height=b-y;out.getContext("2d").putImageData(ctx.getImageData(x,y,r-x,b-y),0,0);return out.toDataURL("image/png");}
+  layers.push({...l,png:png(rest)});
+  for(const p of parts){const [x,y,r,b]=p.box;layers.push({id:p.id,x:l.x+x,y:l.y+y,w:r-x,h:b-y,pivot:[l.x+(x+r)/2,l.y+(y+b)/2],png:png(p.pixels,p.box)});}
+ }
+ return seatedValidate({...pack,schemaVersion:5,layers});
+}
 function seatedValidate(pack){
- const ids=pack?.schemaVersion===1?YV_SEATED_IDS:pack?.schemaVersion===2?YV_SEATED_V2_IDS:pack?.schemaVersion===3?YV_SEATED_V3_IDS:pack?.schemaVersion===4?YV_SEATED_V4_IDS:null;
+ const ids=pack?.schemaVersion===1?YV_SEATED_IDS:pack?.schemaVersion===2?YV_SEATED_V2_IDS:pack?.schemaVersion===3?YV_SEATED_V3_IDS:pack?.schemaVersion===4?YV_SEATED_V4_IDS:pack?.schemaVersion===5?YV_SEATED_V5_IDS:null;
  if(!pack||pack.kind!=="yuzuki-seated"||!ids||pack.width!==1024||pack.height!==1536||!Array.isArray(pack.layers)||pack.layers.length!==ids.length)throw Error("座りモデルの形式が違います");
  let bytes=0;
  for(let i=0;i<pack.layers.length;i++){
@@ -72,8 +116,8 @@ function seatedDraw(ctx,model,pose,native=false,excludedId=null){
  for(const l of model.layers){
   if(l.id===excludedId)continue;
   const {id,img,x,y,w,h,pivot}=l;
-  if(id.startsWith("eye_")){seatedDrawPatch(ctx,l,pose.eye);continue;}
-  if(id==="mouth_patch"){seatedDrawPatch(ctx,l,pose.mouth);continue;}
+  if(model.schemaVersion!==5&&(id==="eye_R_patch"||id==="eye_L_patch")){seatedDrawPatch(ctx,l,pose.eye);continue;}
+  if(model.schemaVersion!==5&&id==="mouth_patch"){seatedDrawPatch(ctx,l,pose.mouth);continue;}
   const i=id.includes("_R")?0:1;
   let angle=id.startsWith("ear_")?pose.ears[i]:id==="hair_ahoge"?pose.hair:id.startsWith("pendant_")?pose.pendants[i]:0;
   ctx.save();
@@ -86,4 +130,4 @@ function seatedDraw(ctx,model,pose,native=false,excludedId=null){
  }
  ctx.restore();
 }
-if(typeof module!=="undefined")module.exports={YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw};
+if(typeof module!=="undefined")module.exports={YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw};
