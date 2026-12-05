@@ -46,6 +46,13 @@ const YV_SEATED_V13_IDS=[...YV_SEATED_V12_IDS,...YV_SEATED_JAW_HAIR_IDS,...YV_SE
 // Schema 14: localized reference-only underlay for an original fringe tip.
 const YV_SEATED_FRINGE_UNDERLAY="fringe_center_motion_underlay";
 const YV_SEATED_V14_IDS=[...YV_SEATED_V13_IDS,YV_SEATED_FRINGE_UNDERLAY];
+const YV_SEATED_SIDE_UNDERLAYS=["fringe_R_motion_underlay","fringe_L_motion_underlay"];
+const YV_SEATED_V15_IDS=[...YV_SEATED_V14_IDS,...YV_SEATED_SIDE_UNDERLAYS];
+const YV_SEATED_FRINGE_SPECS=[
+ ["fringe_R_eye_visible",YV_SEATED_SIDE_UNDERLAYS[0],247,40,2],
+ ["fringe_center_tip_visible",YV_SEATED_FRINGE_UNDERLAY,265,40,3],
+ ["fringe_L_eye_visible",YV_SEATED_SIDE_UNDERLAYS[1],230,29,2]
+];
 const YV_SEATED_MAX=4000000;
 const YV_SEATED_LABELS={hair_back_L_visible:"後ろ髪・左（可視部）",hair_back_R_visible:"後ろ髪・右（可視部）",hair_front_L_visible:"前側の毛束・左",hair_front_R_visible:"前側の毛束・右",sleeve_ribbon_L_visible:"袖リボン・左",sleeve_ribbon_R_visible:"袖リボン・右",obi_bow_visible:"帯の結び目",obi_bell_visible:"帯の鈴",hair_ornament_L_visible:"髪飾り・左",hair_ornament_R_visible:"髪飾り・右",body_remainder:"残りの本体",eye_L_patch:"目元・左",eye_R_patch:"目元・右",mouth_patch:"口元",ear_L_visible:"狐耳・左",ear_R_visible:"狐耳・右",hair_ahoge:"アホ毛",tail_visible:"尻尾",pendant_L:"袖先の房・左",pendant_R:"袖先の房・右",lower_leg_L:"膝下・左",lower_leg_R:"膝下・右"};
 Object.assign(YV_SEATED_LABELS,{hand_R_visible:"手・右（可視部）",hand_L_visible:"手・左（可視部）",upper_arm_R_visible:"上腕・右（可視部）",upper_arm_L_visible:"上腕・左（可視部）",chest_kimono_visible:"胸元の着物",sleeve_R_visible:"袖・右（可視部）",sleeve_L_visible:"袖・左（可視部）",kimono_hem_visible:"着物の前裾",drape_R_visible:"垂れ布・右",drape_L_visible:"垂れ布・左"});
@@ -63,6 +70,7 @@ function seatedDebugGroup(model,mode){
  return model.layers.filter(l=>mode==="skin"?l.id==="face_skin_visible"||YV_SEATED_FOREHEAD_IDS.includes(l.id):mode==="fringe"?l.id.startsWith("bangs_")||YV_SEATED_FRINGE_IDS.includes(l.id)||YV_SEATED_REFINED_IDS.includes(l.id)||YV_SEATED_JAW_HAIR_IDS.includes(l.id):mode==="brows"?YV_SEATED_BROW_SAMPLE_IDS.includes(l.id):mode==="facebase"?l.id===YV_SEATED_FACE_BASE_IDS[0]:mode==="faceoriginal"?l.id===YV_SEATED_FACE_BASE_IDS[1]:mode==="browpigment"?YV_SEATED_BROW_PIGMENT_IDS.includes(l.id):mode==="eyes"?/^eye_[RL]_(patch|iris_visible|lash_visible|white_visible)$/.test(l.id):false);
 }
 YV_SEATED_LABELS[YV_SEATED_FRINGE_UNDERLAY]="中央前髪の隠れ肌（移動試験専用）";
+Object.assign(YV_SEATED_LABELS,{fringe_R_motion_underlay:"右前髪の隠れ肌（移動試験専用）",fringe_L_motion_underlay:"左前髪の隠れ肌（移動試験専用）"});
 function seatedLayerLabel(id){return YV_SEATED_LABELS[id]||id;}
 function seatedInside(x,y,poly){
  let hit=false;
@@ -105,7 +113,7 @@ async function seatedUpgradeFace(pack){
  return seatedValidate({...pack,schemaVersion:5,layers});
 }
 function seatedValidate(pack){
- const ids=pack?.schemaVersion===1?YV_SEATED_IDS:pack?.schemaVersion===2?YV_SEATED_V2_IDS:pack?.schemaVersion===3?YV_SEATED_V3_IDS:pack?.schemaVersion===4?YV_SEATED_V4_IDS:pack?.schemaVersion===5?YV_SEATED_V5_IDS:pack?.schemaVersion===6?YV_SEATED_V6_IDS:pack?.schemaVersion===7?YV_SEATED_V7_IDS:pack?.schemaVersion===8?YV_SEATED_V8_IDS:pack?.schemaVersion===9?YV_SEATED_V9_IDS:pack?.schemaVersion===10?YV_SEATED_V10_IDS:pack?.schemaVersion===11?YV_SEATED_V11_IDS:pack?.schemaVersion===12?YV_SEATED_V12_IDS:pack?.schemaVersion===13?YV_SEATED_V13_IDS:pack?.schemaVersion===14?YV_SEATED_V14_IDS:null;
+ const ids=pack?.schemaVersion===1?YV_SEATED_IDS:pack?.schemaVersion===2?YV_SEATED_V2_IDS:pack?.schemaVersion===3?YV_SEATED_V3_IDS:pack?.schemaVersion===4?YV_SEATED_V4_IDS:pack?.schemaVersion===5?YV_SEATED_V5_IDS:pack?.schemaVersion===6?YV_SEATED_V6_IDS:pack?.schemaVersion===7?YV_SEATED_V7_IDS:pack?.schemaVersion===8?YV_SEATED_V8_IDS:pack?.schemaVersion===9?YV_SEATED_V9_IDS:pack?.schemaVersion===10?YV_SEATED_V10_IDS:pack?.schemaVersion===11?YV_SEATED_V11_IDS:pack?.schemaVersion===12?YV_SEATED_V12_IDS:pack?.schemaVersion===13?YV_SEATED_V13_IDS:pack?.schemaVersion===14?YV_SEATED_V14_IDS:pack?.schemaVersion===15?YV_SEATED_V15_IDS:null;
  if(!pack||pack.kind!=="yuzuki-seated"||!ids||pack.width!==1024||pack.height!==1536||!Array.isArray(pack.layers)||pack.layers.length!==ids.length)throw Error("座りモデルの形式が違います");
  let bytes=0;
  for(let i=0;i<pack.layers.length;i++){
@@ -264,7 +272,7 @@ function seatedDrawContinuousEyes(ctx,model,pose,excludedId){
 function seatedDraw(ctx,model,pose,native=false,excludedId=null){
  ctx.clearRect(0,0,native?1024:512,native?1536:768);ctx.save();if(!native)ctx.scale(.5,.5);
  for(const l of model.layers){
-  if(l.id===excludedId||YV_SEATED_GAZE_IDS.includes(l.id)||YV_SEATED_LID_IDS.includes(l.id)||YV_SEATED_MOUTH_IDS.includes(l.id)||YV_SEATED_REFERENCE_IDS.includes(l.id)||YV_SEATED_EYE_RIG_IDS.includes(l.id)||YV_SEATED_FRINGE_IDS.includes(l.id)||YV_SEATED_REFINED_IDS.includes(l.id)||YV_SEATED_BROW_SAMPLE_IDS.includes(l.id)||YV_SEATED_JAW_HAIR_IDS.includes(l.id)||YV_SEATED_FACE_BASE_IDS.includes(l.id)||YV_SEATED_BROW_PIGMENT_IDS.includes(l.id)||l.id===YV_SEATED_FRINGE_UNDERLAY)continue;
+  if(l.id===excludedId||YV_SEATED_GAZE_IDS.includes(l.id)||YV_SEATED_LID_IDS.includes(l.id)||YV_SEATED_MOUTH_IDS.includes(l.id)||YV_SEATED_REFERENCE_IDS.includes(l.id)||YV_SEATED_EYE_RIG_IDS.includes(l.id)||YV_SEATED_FRINGE_IDS.includes(l.id)||YV_SEATED_REFINED_IDS.includes(l.id)||YV_SEATED_BROW_SAMPLE_IDS.includes(l.id)||YV_SEATED_JAW_HAIR_IDS.includes(l.id)||YV_SEATED_FACE_BASE_IDS.includes(l.id)||YV_SEATED_BROW_PIGMENT_IDS.includes(l.id)||l.id===YV_SEATED_FRINGE_UNDERLAY||YV_SEATED_SIDE_UNDERLAYS.includes(l.id))continue;
   const {id,img,x,y,w,h,pivot}=l;
   if(!(model.schemaVersion>=5)&&(id==="eye_R_patch"||id==="eye_L_patch")){seatedDrawPatch(ctx,l,pose.eye);continue;}
   if(!(model.schemaVersion>=5)&&id==="mouth_patch"){seatedDrawPatch(ctx,l,pose.mouth);continue;}
@@ -306,4 +314,27 @@ function seatedDrawFringeTrial(ctx,model,amount,showUnderlay=true){
  for(let i=0;i<hair.h;i++)ctx.drawImage(hair.img,0,i,hair.w,1,hair.x+seatedFringeOffset(amount,hair.y+i),hair.y+i,hair.w,1);
  return true;
 }
-if(typeof module!=="undefined")module.exports={YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,YV_SEATED_V6_IDS,YV_SEATED_GAZE_IDS,YV_SEATED_V7_IDS,YV_SEATED_LID_IDS,YV_SEATED_V8_IDS,YV_SEATED_MOUTH_IDS,YV_SEATED_REFERENCE_IDS,YV_SEATED_V9_IDS,YV_SEATED_EYE_RIG_IDS,YV_SEATED_V10_IDS,YV_SEATED_FRINGE_IDS,YV_SEATED_V11_IDS,YV_SEATED_REFINED_IDS,YV_SEATED_V12_IDS,YV_SEATED_FOREHEAD_IDS,YV_SEATED_BROW_SAMPLE_IDS,YV_SEATED_V13_IDS,YV_SEATED_JAW_HAIR_IDS,YV_SEATED_FACE_BASE_IDS,YV_SEATED_BROW_PIGMENT_IDS,YV_SEATED_V14_IDS,YV_SEATED_FRINGE_UNDERLAY,seatedFringeOffset,seatedDrawFringeTrial,seatedDebugGroup,seatedEyeKeyform,seatedEyeStrips,seatedDrawContinuousEyes,seatedMouthStage,seatedDrawMouth,YV_SEATED_BLINK_MS,seatedBlinkAmount,seatedLidStage,seatedDrawLids,seatedGazeOffset,seatedDrawGaze,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw};
+function seatedFringePartOffset(amount,y,spec){
+ return Math.round(yvSeatClamp(amount,-1,1)*spec[4]*yvSeatClamp((y-spec[2])/spec[3],0,1));
+}
+function seatedDrawFringePartsTrial(ctx,model,amounts,showUnderlay=true){
+ if(model.schemaVersion<15)return seatedDrawFringeTrial(ctx,model,amounts[1],showUnderlay);
+ const pose=seatedPose(0,"neutral",0,false,0,{},false);
+ const parts=YV_SEATED_FRINGE_SPECS.map((spec,i)=>{
+  const hair=model.layers.find(l=>l.id===spec[0]),under=model.layers.find(l=>l.id===spec[1]);
+  const amount=yvSeatClamp(amounts[i],-1,1);
+  const moving=hair&&under&&Array.from({length:hair.h},(_,j)=>seatedFringePartOffset(amount,hair.y+j,spec)).some(v=>v!==0);
+  return {spec,hair,under,amount,moving};
+ });
+ if(!parts.some(p=>p.moving)||parts.some(p=>!p.hair||!p.under)){seatedDraw(ctx,model,pose,true);return false;}
+ const ids=parts.map(p=>p.spec[0]);
+ seatedDraw(ctx,{...model,layers:model.layers.filter(l=>!ids.includes(l.id))},pose,true);
+ if(showUnderlay)for(const p of parts)if(p.moving)ctx.drawImage(p.under.img,p.under.x,p.under.y,p.under.w,p.under.h);
+ for(const p of parts){
+  const h=p.hair;
+  if(!p.moving){ctx.drawImage(h.img,h.x,h.y,h.w,h.h);continue;}
+  for(let j=0;j<h.h;j++)ctx.drawImage(h.img,0,j,h.w,1,h.x+seatedFringePartOffset(p.amount,h.y+j,p.spec),h.y+j,h.w,1);
+ }
+ return true;
+}
+if(typeof module!=="undefined")module.exports={YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,YV_SEATED_V6_IDS,YV_SEATED_GAZE_IDS,YV_SEATED_V7_IDS,YV_SEATED_LID_IDS,YV_SEATED_V8_IDS,YV_SEATED_MOUTH_IDS,YV_SEATED_REFERENCE_IDS,YV_SEATED_V9_IDS,YV_SEATED_EYE_RIG_IDS,YV_SEATED_V10_IDS,YV_SEATED_FRINGE_IDS,YV_SEATED_V11_IDS,YV_SEATED_REFINED_IDS,YV_SEATED_V12_IDS,YV_SEATED_FOREHEAD_IDS,YV_SEATED_BROW_SAMPLE_IDS,YV_SEATED_V13_IDS,YV_SEATED_JAW_HAIR_IDS,YV_SEATED_FACE_BASE_IDS,YV_SEATED_BROW_PIGMENT_IDS,YV_SEATED_V14_IDS,YV_SEATED_FRINGE_UNDERLAY,YV_SEATED_V15_IDS,YV_SEATED_SIDE_UNDERLAYS,YV_SEATED_FRINGE_SPECS,seatedFringePartOffset,seatedDrawFringePartsTrial,seatedFringeOffset,seatedDrawFringeTrial,seatedDebugGroup,seatedEyeKeyform,seatedEyeStrips,seatedDrawContinuousEyes,seatedMouthStage,seatedDrawMouth,YV_SEATED_BLINK_MS,seatedBlinkAmount,seatedLidStage,seatedDrawLids,seatedGazeOffset,seatedDrawGaze,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw};
