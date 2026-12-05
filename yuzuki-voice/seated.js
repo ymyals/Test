@@ -77,6 +77,15 @@ Object.assign(YV_SEATED_LABELS,{cheek_lock_R_visible:"頬の毛束・右（原�
 Object.assign(YV_SEATED_LABELS,{forehead_R_visible:"額の露出した肌・右（原画）",forehead_L_visible:"額の露出した肌・左（原画）",brow_R_original_sample:"眉の原画参考・右（髪を含む）",brow_L_original_sample:"眉の原画参考・左（髪を含む）"});
 Object.assign(YV_SEATED_LABELS,{jaw_hair_R_visible:"あご周辺の髪・右（原画）",jaw_hair_L_visible:"頬の外側の髪・左（原画）",face_base_clean_estimate:"顔の下地（隠れ部分推定・参考）",face_base_original_pixels:"顔の下地に使用した原画の肌",brow_R_pigment_sample:"眉の色抽出・右（参考）",brow_L_pigment_sample:"眉の色抽出・左（参考）"});
 function seatedDebugGroup(model,mode){
+ const groups={
+  outerhair:id=>/^hair_(back|front)_[RL]_visible$/.test(id)||id==="hair_ahoge",
+  earsTail:id=>/^ear_[RL]_visible$/.test(id)||id==="tail_visible",
+  ornaments:id=>/^pendant_[RL]$|^hair_ornament_[RL]_visible$|^obi_(bow|bell)_visible$|^sleeve_ribbon_[RL]_visible$|^hair_pin_visible$/.test(id),
+  clothes:id=>/^(chest_kimono|sleeve_[RL]|kimono_hem|drape_[RL])_visible$/.test(id),
+  limbs:id=>/^(hand|upper_arm|upper_leg)_[RL]_visible$|^lower_leg_[RL]$/.test(id),
+  underlays:id=>id===YV_SEATED_FRINGE_UNDERLAY||YV_SEATED_SIDE_UNDERLAYS.includes(id)
+ };
+ if(Object.prototype.hasOwnProperty.call(groups,mode))return model.layers.filter(l=>groups[mode](l.id));
  return model.layers.filter(l=>mode==="skin"?l.id==="face_skin_visible"||YV_SEATED_FOREHEAD_IDS.includes(l.id):mode==="fringe"?l.id.startsWith("bangs_")||YV_SEATED_FRINGE_IDS.includes(l.id)||YV_SEATED_REFINED_IDS.includes(l.id)||YV_SEATED_JAW_HAIR_IDS.includes(l.id):mode==="brows"?YV_SEATED_BROW_SAMPLE_IDS.includes(l.id):mode==="facebase"?l.id===YV_SEATED_FACE_BASE_IDS[0]:mode==="faceoriginal"?l.id===YV_SEATED_FACE_BASE_IDS[1]:mode==="browpigment"?YV_SEATED_BROW_PIGMENT_IDS.includes(l.id):mode==="eyes"?/^eye_[RL]_(patch|iris_visible|lash_visible|white_visible)$/.test(l.id):false);
 }
 YV_SEATED_LABELS[YV_SEATED_FRINGE_UNDERLAY]="中央前髪の隠れ肌（移動試験専用）";
@@ -439,6 +448,36 @@ function seatedFringeIdle(t,mood,voice=0,pet=0){
  const gain=(mood==="sleeping"?.12:mood==="sad"?.35:mood==="happy"?.85:.55)*(1-.65*yvSeatClamp(pet,0,1))*(.8+.2*yvSeatClamp(voice,0,1));
  return [0,.65,1.15].map((phase,i)=>gain*Math.sin(time*(2.1+i*.17)+phase));
 }
+// Secondary motion for already supported seated partitions only.
+// Each channel follows its bounded target with independent inertia. A pause,
+// model switch or disabled channel must not retain stale velocity.
+const YV_SEATED_SPRINGS={ears:[85,12,1.8],hair:[55,9,2.2],pendants:[36,7,3.5],fringe:[62,10,1]};
+function seatedPhysicsStep(previous,now,pose,cfg={},enabled=true){
+ if(!enabled||!Number.isFinite(now))return {state:null,pose};
+ const valid=previous&&now>=previous.last&&now-previous.last<=250;
+ const dt=valid?(now-previous.last)/1000:0;
+ const next={...pose},channels={};
+ for(const [key,[k,d,limit]] of Object.entries(YV_SEATED_SPRINGS)){
+  if(pose[key]===undefined)continue;
+  const on=key==="ears"||(key==="hair"?cfg.hairMotion:key==="pendants"?cfg.accessoryMotion:cfg.hairMotion&&cfg.seatedFringeMotion);
+  const scalar=key==="hair",values=scalar?[pose[key]]:pose[key];
+  channels[key]=values.map((value,i)=>{
+   const target=on?Math.max(-limit,Math.min(limit,Number.isFinite(value)?value:0)):0;
+   const prior=valid&&on?previous.channels[key]?.[i]:null;
+   if(!prior)return [target,0];
+   let [x,v]=prior;
+   const steps=Math.max(1,Math.ceil(dt*120)),h=dt/steps;
+   for(let j=0;j<steps;j++){
+    v+=(k*(target-x)-d*v)*h;x+=v*h;
+    if(Math.abs(x)>limit){x=Math.sign(x)*limit;if(Math.sign(v)===Math.sign(x))v=0;}
+   }
+   return [x,v];
+  });
+  const result=channels[key].map(pair=>pair[0]);
+  next[key]=scalar?result[0]:result;
+ }
+ return {state:{last:now,channels},pose:next};
+}
 function seatedDraw(ctx,model,pose,native=false,excludedId=null){
  ctx.clearRect(0,0,native?1024:512,native?1536:768);ctx.save();if(!native)ctx.scale(.5,.5);
  for(const l of model.layers){
@@ -512,4 +551,4 @@ function seatedDrawFringePartsTrial(ctx,model,amounts,showUnderlay=true){
  }
  return true;
 }
-if(typeof module!=="undefined")module.exports={YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,YV_SEATED_V6_IDS,YV_SEATED_GAZE_IDS,YV_SEATED_V7_IDS,YV_SEATED_LID_IDS,YV_SEATED_V8_IDS,YV_SEATED_MOUTH_IDS,YV_SEATED_REFERENCE_IDS,YV_SEATED_V9_IDS,YV_SEATED_EYE_RIG_IDS,YV_SEATED_V10_IDS,YV_SEATED_FRINGE_IDS,YV_SEATED_V11_IDS,YV_SEATED_REFINED_IDS,YV_SEATED_V12_IDS,YV_SEATED_FOREHEAD_IDS,YV_SEATED_BROW_SAMPLE_IDS,YV_SEATED_V13_IDS,YV_SEATED_JAW_HAIR_IDS,YV_SEATED_FACE_BASE_IDS,YV_SEATED_BROW_PIGMENT_IDS,YV_SEATED_V14_IDS,YV_SEATED_FRINGE_UNDERLAY,YV_SEATED_V15_IDS,YV_SEATED_SIDE_UNDERLAYS,YV_SEATED_FRINGE_SPECS,YV_SEATED_BACKGROUND_SOURCE,seatedBackgroundHash,seatedCanCleanBackground,seatedBackgroundMask,YV_SEATED_BACKGROUND_V21_SOURCE,seatedBackgroundV21Mask,seatedCanCleanBackgroundV21,YV_SEATED_EDGE_SOURCE,seatedEdgeSignature,seatedCanRefineEdge,seatedEdgeFactors,seatedEdgeApplyPixels,seatedApplyEdgeRefinement,seatedClearBackgroundLayer,seatedApplyBackgroundCleanup,seatedFringePlan,seatedFringeStrips,seatedDrawFringeSmooth,seatedFringeIdle,seatedFringePartOffset,seatedDrawFringePartsTrial,seatedFringeOffset,seatedDrawFringeTrial,seatedDebugGroup,seatedEyeKeyform,seatedEyeStrips,seatedDrawContinuousEyes,seatedMouthStage,seatedDrawMouth,YV_SEATED_BLINK_MS,seatedBlinkAmount,seatedLidStage,seatedDrawLids,seatedGazeOffset,seatedDrawGaze,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw};
+if(typeof module!=="undefined")module.exports={YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,YV_SEATED_V6_IDS,YV_SEATED_GAZE_IDS,YV_SEATED_V7_IDS,YV_SEATED_LID_IDS,YV_SEATED_V8_IDS,YV_SEATED_MOUTH_IDS,YV_SEATED_REFERENCE_IDS,YV_SEATED_V9_IDS,YV_SEATED_EYE_RIG_IDS,YV_SEATED_V10_IDS,YV_SEATED_FRINGE_IDS,YV_SEATED_V11_IDS,YV_SEATED_REFINED_IDS,YV_SEATED_V12_IDS,YV_SEATED_FOREHEAD_IDS,YV_SEATED_BROW_SAMPLE_IDS,YV_SEATED_V13_IDS,YV_SEATED_JAW_HAIR_IDS,YV_SEATED_FACE_BASE_IDS,YV_SEATED_BROW_PIGMENT_IDS,YV_SEATED_V14_IDS,YV_SEATED_FRINGE_UNDERLAY,YV_SEATED_V15_IDS,YV_SEATED_SIDE_UNDERLAYS,YV_SEATED_FRINGE_SPECS,YV_SEATED_BACKGROUND_SOURCE,seatedBackgroundHash,seatedCanCleanBackground,seatedBackgroundMask,YV_SEATED_BACKGROUND_V21_SOURCE,seatedBackgroundV21Mask,seatedCanCleanBackgroundV21,YV_SEATED_EDGE_SOURCE,seatedEdgeSignature,seatedCanRefineEdge,seatedEdgeFactors,seatedEdgeApplyPixels,seatedApplyEdgeRefinement,seatedClearBackgroundLayer,seatedApplyBackgroundCleanup,seatedFringePlan,seatedFringeStrips,seatedDrawFringeSmooth,seatedFringeIdle,seatedPhysicsStep,seatedFringePartOffset,seatedDrawFringePartsTrial,seatedFringeOffset,seatedDrawFringeTrial,seatedDebugGroup,seatedEyeKeyform,seatedEyeStrips,seatedDrawContinuousEyes,seatedMouthStage,seatedDrawMouth,YV_SEATED_BLINK_MS,seatedBlinkAmount,seatedLidStage,seatedDrawLids,seatedGazeOffset,seatedDrawGaze,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw};

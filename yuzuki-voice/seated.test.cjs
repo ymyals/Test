@@ -1,4 +1,4 @@
-const test=require("node:test"),assert=require("node:assert/strict");const {YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,YV_SEATED_V6_IDS,YV_SEATED_GAZE_IDS,YV_SEATED_V7_IDS,YV_SEATED_LID_IDS,YV_SEATED_V8_IDS,YV_SEATED_MOUTH_IDS,YV_SEATED_REFERENCE_IDS,YV_SEATED_V9_IDS,YV_SEATED_EYE_RIG_IDS,YV_SEATED_V10_IDS,YV_SEATED_FRINGE_IDS,YV_SEATED_V11_IDS,YV_SEATED_REFINED_IDS,YV_SEATED_V12_IDS,YV_SEATED_FOREHEAD_IDS,YV_SEATED_BROW_SAMPLE_IDS,YV_SEATED_V13_IDS,YV_SEATED_JAW_HAIR_IDS,YV_SEATED_FACE_BASE_IDS,YV_SEATED_BROW_PIGMENT_IDS,YV_SEATED_V14_IDS,YV_SEATED_FRINGE_UNDERLAY,YV_SEATED_V15_IDS,YV_SEATED_SIDE_UNDERLAYS,YV_SEATED_FRINGE_SPECS,YV_SEATED_BACKGROUND_SOURCE,seatedBackgroundHash,seatedCanCleanBackground,seatedBackgroundMask,YV_SEATED_BACKGROUND_V21_SOURCE,seatedBackgroundV21Mask,seatedCanCleanBackgroundV21,YV_SEATED_EDGE_SOURCE,seatedEdgeSignature,seatedCanRefineEdge,seatedEdgeFactors,seatedEdgeApplyPixels,seatedApplyEdgeRefinement,seatedClearBackgroundLayer,seatedApplyBackgroundCleanup,seatedFringePlan,seatedFringeStrips,seatedDrawFringeSmooth,seatedFringeIdle,seatedFringePartOffset,seatedDrawFringePartsTrial,seatedFringeOffset,seatedDrawFringeTrial,seatedDebugGroup,seatedEyeKeyform,seatedEyeStrips,seatedDrawContinuousEyes,seatedMouthStage,seatedDrawMouth,YV_SEATED_BLINK_MS,seatedBlinkAmount,seatedLidStage,seatedDrawLids,seatedGazeOffset,seatedDrawGaze,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw}=require("./seated.js");
+const test=require("node:test"),assert=require("node:assert/strict");const {YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,YV_SEATED_V6_IDS,YV_SEATED_GAZE_IDS,YV_SEATED_V7_IDS,YV_SEATED_LID_IDS,YV_SEATED_V8_IDS,YV_SEATED_MOUTH_IDS,YV_SEATED_REFERENCE_IDS,YV_SEATED_V9_IDS,YV_SEATED_EYE_RIG_IDS,YV_SEATED_V10_IDS,YV_SEATED_FRINGE_IDS,YV_SEATED_V11_IDS,YV_SEATED_REFINED_IDS,YV_SEATED_V12_IDS,YV_SEATED_FOREHEAD_IDS,YV_SEATED_BROW_SAMPLE_IDS,YV_SEATED_V13_IDS,YV_SEATED_JAW_HAIR_IDS,YV_SEATED_FACE_BASE_IDS,YV_SEATED_BROW_PIGMENT_IDS,YV_SEATED_V14_IDS,YV_SEATED_FRINGE_UNDERLAY,YV_SEATED_V15_IDS,YV_SEATED_SIDE_UNDERLAYS,YV_SEATED_FRINGE_SPECS,YV_SEATED_BACKGROUND_SOURCE,seatedBackgroundHash,seatedCanCleanBackground,seatedBackgroundMask,YV_SEATED_BACKGROUND_V21_SOURCE,seatedBackgroundV21Mask,seatedCanCleanBackgroundV21,YV_SEATED_EDGE_SOURCE,seatedEdgeSignature,seatedCanRefineEdge,seatedEdgeFactors,seatedEdgeApplyPixels,seatedApplyEdgeRefinement,seatedClearBackgroundLayer,seatedApplyBackgroundCleanup,seatedFringePlan,seatedFringeStrips,seatedDrawFringeSmooth,seatedFringeIdle,seatedPhysicsStep,seatedFringePartOffset,seatedDrawFringePartsTrial,seatedFringeOffset,seatedDrawFringeTrial,seatedDebugGroup,seatedEyeKeyform,seatedEyeStrips,seatedDrawContinuousEyes,seatedMouthStage,seatedDrawMouth,YV_SEATED_BLINK_MS,seatedBlinkAmount,seatedLidStage,seatedDrawLids,seatedGazeOffset,seatedDrawGaze,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw}=require("./seated.js");
 function pack(){return {kind:"yuzuki-seated",schemaVersion:1,width:1024,height:1536,layers:YV_SEATED_IDS.map(id=>({id,x:0,y:0,w:50,h:50,pivot:[25,25],png:"data:image/png;base64,AAAA"}))};}
 test("valid pack and strict rejection",()=>{const p=pack();assert.equal(seatedValidate(p),p);for(const change of [p=>p.layers.pop(),p=>p.layers[0].x=-1,p=>p.layers[0].png="https://example.com/x.png",p=>p.layers[0].id="bad",p=>p.layers[0].w=2000]){const q=pack();change(q);let rejected=false;try{seatedValidate(q);}catch{rejected=true;}assert.ok(rejected);}});
 test("default and missing model preserve legacy selection",()=>{assert.equal(seatedActive({fullBody:true},{}),false);assert.equal(seatedActive({fullBody:true,seatedMode:true},null),false);assert.equal(seatedActive({fullBody:false,seatedMode:true},{}),false);assert.equal(seatedActive({fullBody:true,seatedMode:true},{}),true);});
@@ -156,4 +156,41 @@ test("integrated fringe uses fill behind expressions and draws moved hair after 
 test("idle fringe is bounded and attenuates with sleep and petting",()=>{
  for(let t=0;t<10;t+=.1){const a=seatedFringeIdle(t,"neutral",1,0),b=seatedFringeIdle(t,"sleeping",1,0),c=seatedFringeIdle(t,"neutral",1,1);for(let i=0;i<3;i++){assert.ok(Math.abs(a[i])<=.55);assert.ok(Math.abs(b[i])<=Math.abs(a[i])+1e-9);assert.ok(Math.abs(c[i])<=Math.abs(a[i])+1e-9);}}
  assert.ok(seatedFringeIdle(NaN,"neutral").every(Number.isFinite));
+});
+
+test("seated secondary motion keeps facial poses and unsupported partitions unchanged",()=>{
+ const cfg={hairMotion:true,accessoryMotion:true,seatedFringeMotion:true};
+ const p={...seatedPose(0,"neutral",0,false,0,cfg),fringe:[0,0,0],gaze:[.2,.3],lids:[.5,.5]};
+ const a=seatedPhysicsStep(null,0,p,cfg);
+ const q={...p,hair:1,ears:[1,1],pendants:[2,2],fringe:[1,-1,1]};
+ const b=seatedPhysicsStep(a.state,33,q,cfg);
+ assert.ok(b.pose.hair>0&&b.pose.hair<1);
+ assert.ok(b.pose.fringe[0]>0&&b.pose.fringe[0]<1);
+ assert.deepEqual(b.pose.gaze,q.gaze);assert.deepEqual(b.pose.lids,q.lids);
+ assert.deepEqual(b.pose.legs,q.legs);
+ assert.equal(seatedPhysicsStep(b.state,66,q,cfg,false).pose,q);
+ assert.equal(seatedPhysicsStep(b.state,66,q,cfg,false).state,null);
+ const reset=seatedPhysicsStep(b.state,400,q,cfg);
+ assert.equal(reset.pose.hair,1);assert.deepEqual(reset.pose.fringe,q.fringe);
+ const off=seatedPhysicsStep(b.state,66,q,{});
+ assert.equal(off.pose.hair,0);assert.deepEqual(off.pose.fringe,[0,0,0]);assert.deepEqual(off.pose.pendants,[0,0]);
+});
+test("seated springs stay bounded and settle after a target stops",()=>{
+ const cfg={hairMotion:true,accessoryMotion:true,seatedFringeMotion:true};
+ let state=null,pose;
+ for(let i=0;i<240;i++){
+  const target=i<30?1:0;
+  ({state,pose}=seatedPhysicsStep(state,i*16,{ears:[target,-target],hair:target,pendants:[target,-target],fringe:[target,-target,target]},cfg));
+  assert.ok(Math.abs(pose.hair)<=2.2);assert.ok(pose.fringe.every(x=>Number.isFinite(x)&&Math.abs(x)<=1));
+ }
+ assert.ok(Math.abs(pose.hair)<.001);assert.ok(pose.fringe.every(x=>Math.abs(x)<.001));
+});
+test("additional debug groups retain model order and exclude unrelated reference art",()=>{
+ const model={layers:YV_SEATED_V15_IDS.map(id=>({id}))};
+ const ids=mode=>seatedDebugGroup(model,mode).map(l=>l.id);
+ assert.deepEqual(ids("outerhair"),YV_SEATED_V15_IDS.filter(id=>/^hair_(back|front)_[RL]_visible$/.test(id)||id==="hair_ahoge"));
+ assert.deepEqual(ids("earsTail"),YV_SEATED_IDS.filter(id=>/^ear_[RL]_visible$/.test(id)||id==="tail_visible"));
+ assert.deepEqual(ids("underlays"),[YV_SEATED_FRINGE_UNDERLAY,...YV_SEATED_SIDE_UNDERLAYS]);
+ for(const mode of ["ornaments","clothes","limbs"])assert.ok(ids(mode).length>0&&ids(mode).every(id=>!id.includes("estimate")));
+ assert.deepEqual(ids("unknown"),[]);assert.deepEqual(seatedDebugGroup({layers:[]},"limbs"),[]);
 });
