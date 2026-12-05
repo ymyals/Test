@@ -16,12 +16,17 @@ const YV_SEATED_V5_IDS=YV_SEATED_V4_IDS.flatMap(id=>[id,...(YV_SEATED_FACE_RULES
 // v6 supplemental eye textures are not part of the neutral visible partition.
 const YV_SEATED_GAZE_IDS=["eye_R_sclera_fill","eye_R_iris_full","eye_L_sclera_fill","eye_L_iris_full"];
 const YV_SEATED_V6_IDS=[...YV_SEATED_V5_IDS,...YV_SEATED_GAZE_IDS];
+// v7 adds estimated lid overlays. They are not drawn in the neutral pose.
+const YV_SEATED_LID_IDS=["eye_R_lid_1","eye_R_lid_2","eye_R_lid_3","eye_L_lid_1","eye_L_lid_2","eye_L_lid_3"];
+const YV_SEATED_V7_IDS=[...YV_SEATED_V6_IDS,...YV_SEATED_LID_IDS];
+const YV_SEATED_BLINK_MS=260;
 const YV_SEATED_MAX=4000000;
 const YV_SEATED_LABELS={hair_back_L_visible:"後ろ髪・左（可視部）",hair_back_R_visible:"後ろ髪・右（可視部）",hair_front_L_visible:"前側の毛束・左",hair_front_R_visible:"前側の毛束・右",sleeve_ribbon_L_visible:"袖リボン・左",sleeve_ribbon_R_visible:"袖リボン・右",obi_bow_visible:"帯の結び目",obi_bell_visible:"帯の鈴",hair_ornament_L_visible:"髪飾り・左",hair_ornament_R_visible:"髪飾り・右",body_remainder:"残りの本体",eye_L_patch:"目元・左",eye_R_patch:"目元・右",mouth_patch:"口元",ear_L_visible:"狐耳・左",ear_R_visible:"狐耳・右",hair_ahoge:"アホ毛",tail_visible:"尻尾",pendant_L:"袖先の房・左",pendant_R:"袖先の房・右",lower_leg_L:"膝下・左",lower_leg_R:"膝下・右"};
 Object.assign(YV_SEATED_LABELS,{hand_R_visible:"手・右（可視部）",hand_L_visible:"手・左（可視部）",upper_arm_R_visible:"上腕・右（可視部）",upper_arm_L_visible:"上腕・左（可視部）",chest_kimono_visible:"胸元の着物",sleeve_R_visible:"袖・右（可視部）",sleeve_L_visible:"袖・左（可視部）",kimono_hem_visible:"着物の前裾",drape_R_visible:"垂れ布・右",drape_L_visible:"垂れ布・左"});
 Object.assign(YV_SEATED_LABELS,{hair_pin_visible:"小さな髪飾り（可視部）",face_skin_visible:"顔の肌（粗分離）",neck_visible:"首（可視部）",bangs_center_visible:"前髪・中央（可視部）",bangs_R_visible:"前髪・右（可視部）",bangs_L_visible:"前髪・左（可視部）",upper_leg_R_visible:"膝上・右（可視部）",upper_leg_L_visible:"膝上・左（可視部）"});
 Object.assign(YV_SEATED_LABELS,{eye_R_iris_visible:"虹彩・右（可視部）",eye_L_iris_visible:"虹彩・左（可視部）",eye_R_lash_visible:"まつげ・右（可視部）",eye_L_lash_visible:"まつげ・左（可視部）",eye_R_white_visible:"白目・右（可視部）",eye_L_white_visible:"白目・左（可視部）",mouth_teeth_visible:"歯（可視部）",mouth_inner_visible:"口内（可視部）"});
 Object.assign(YV_SEATED_LABELS,{eye_R_sclera_fill:"白目下地・右（補完）",eye_L_sclera_fill:"白目下地・左（補完）",eye_R_iris_full:"虹彩全体・右（補完）",eye_L_iris_full:"虹彩全体・左（補完）"});
+Object.assign(YV_SEATED_LABELS,{eye_R_lid_1:"まぶた・右（浅い半目）",eye_R_lid_2:"まぶた・右（深い半目）",eye_R_lid_3:"まぶた・右（閉眼）",eye_L_lid_1:"まぶた・左（浅い半目）",eye_L_lid_2:"まぶた・左（深い半目）",eye_L_lid_3:"まぶた・左（閉眼）"});
 function seatedLayerLabel(id){return YV_SEATED_LABELS[id]||id;}
 function seatedInside(x,y,poly){
  let hit=false;
@@ -64,7 +69,7 @@ async function seatedUpgradeFace(pack){
  return seatedValidate({...pack,schemaVersion:5,layers});
 }
 function seatedValidate(pack){
- const ids=pack?.schemaVersion===1?YV_SEATED_IDS:pack?.schemaVersion===2?YV_SEATED_V2_IDS:pack?.schemaVersion===3?YV_SEATED_V3_IDS:pack?.schemaVersion===4?YV_SEATED_V4_IDS:pack?.schemaVersion===5?YV_SEATED_V5_IDS:pack?.schemaVersion===6?YV_SEATED_V6_IDS:null;
+ const ids=pack?.schemaVersion===1?YV_SEATED_IDS:pack?.schemaVersion===2?YV_SEATED_V2_IDS:pack?.schemaVersion===3?YV_SEATED_V3_IDS:pack?.schemaVersion===4?YV_SEATED_V4_IDS:pack?.schemaVersion===5?YV_SEATED_V5_IDS:pack?.schemaVersion===6?YV_SEATED_V6_IDS:pack?.schemaVersion===7?YV_SEATED_V7_IDS:null;
  if(!pack||pack.kind!=="yuzuki-seated"||!ids||pack.width!==1024||pack.height!==1536||!Array.isArray(pack.layers)||pack.layers.length!==ids.length)throw Error("座りモデルの形式が違います");
  let bytes=0;
  for(let i=0;i<pack.layers.length;i++){
@@ -121,7 +126,7 @@ function seatedGazeOffset(x,y){
 // Reconstruct only inside the eye opening. Source-atop retains the sclera
 // alpha mask, so iris pixels cannot cross the eyelid boundary.
 function seatedDrawGaze(ctx,model,gaze,excludedId){
- if(model.schemaVersion!==6||!gaze)return;
+ if(!(model.schemaVersion>=6)||!gaze)return;
  const [dx,dy]=seatedGazeOffset(...gaze);
  if(!dx&&!dy)return;
  for(const side of ["R","L"]){
@@ -137,10 +142,28 @@ function seatedDrawGaze(ctx,model,gaze,excludedId){
   ctx.drawImage(c,base.x,base.y);
  }
 }
+// 0=open, 1=closed. Fast closing, short hold, slower opening.
+function seatedBlinkAmount(now,until){
+ const remaining=until-now;
+ if(!Number.isFinite(remaining)||remaining<=0||remaining>YV_SEATED_BLINK_MS)return 0;
+ const elapsed=YV_SEATED_BLINK_MS-remaining;
+ return elapsed<95?elapsed/95:elapsed<145?1:(YV_SEATED_BLINK_MS-elapsed)/115;
+}
+function seatedLidStage(amount){return Math.round(yvSeatClamp(amount,0,1)*3);}
+function seatedDrawLids(ctx,model,lids,excludedId){
+ if(model.schemaVersion!==7||!Array.isArray(lids))return;
+ for(const [i,side] of ["R","L"].entries()){
+  const stage=seatedLidStage(lids[i]);if(!stage)continue;
+  const id="eye_"+side+"_lid_"+stage;
+  if(id===excludedId)continue;
+  const l=model.layers.find(l=>l.id===id);
+  if(l)ctx.drawImage(l.img,l.x,l.y,l.w,l.h);
+ }
+}
 function seatedDraw(ctx,model,pose,native=false,excludedId=null){
  ctx.clearRect(0,0,native?1024:512,native?1536:768);ctx.save();if(!native)ctx.scale(.5,.5);
  for(const l of model.layers){
-  if(l.id===excludedId||YV_SEATED_GAZE_IDS.includes(l.id))continue;
+  if(l.id===excludedId||YV_SEATED_GAZE_IDS.includes(l.id)||YV_SEATED_LID_IDS.includes(l.id))continue;
   const {id,img,x,y,w,h,pivot}=l;
   if(!(model.schemaVersion>=5)&&(id==="eye_R_patch"||id==="eye_L_patch")){seatedDrawPatch(ctx,l,pose.eye);continue;}
   if(!(model.schemaVersion>=5)&&id==="mouth_patch"){seatedDrawPatch(ctx,l,pose.mouth);continue;}
@@ -155,6 +178,7 @@ function seatedDraw(ctx,model,pose,native=false,excludedId=null){
   ctx.drawImage(img,x,y,w,h);ctx.restore();
  }
  seatedDrawGaze(ctx,model,pose.gaze,excludedId);
+ seatedDrawLids(ctx,model,pose.lids,excludedId);
  ctx.restore();
 }
-if(typeof module!=="undefined")module.exports={YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,YV_SEATED_V6_IDS,YV_SEATED_GAZE_IDS,seatedGazeOffset,seatedDrawGaze,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw};
+if(typeof module!=="undefined")module.exports={YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,YV_SEATED_V6_IDS,YV_SEATED_GAZE_IDS,YV_SEATED_V7_IDS,YV_SEATED_LID_IDS,YV_SEATED_BLINK_MS,seatedBlinkAmount,seatedLidStage,seatedDrawLids,seatedGazeOffset,seatedDrawGaze,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw};
