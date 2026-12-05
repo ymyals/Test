@@ -13,11 +13,15 @@ const YV_SEATED_V4_IDS=[...YV_SEATED_V3_IDS.slice(0,-3),...YV_SEATED_HEAD_IDS,..
 // v5: original-master visible face partitions, not hidden anatomy.
 const YV_SEATED_FACE_RULES={"eye_R_patch":[["eye_R_iris_visible",[[463,300],[466,296],[472,293],[482,291],[490,292],[497,296],[502,302],[504,309],[505,318],[502,324],[495,327],[486,332],[478,332],[472,328],[468,323],[464,315],[462,307]]],["eye_R_lash_visible",[[439,321],[444,313],[446,303],[451,296],[451,289],[458,292],[464,286],[474,283],[484,283],[493,284],[502,289],[508,298],[500,294],[490,291],[480,291],[471,294],[464,300],[461,307],[459,316],[460,325],[454,323],[447,320]]],["eye_R_white_visible",[[462,302],[461,309],[464,318],[471,328],[478,332],[468,333],[460,330],[455,325],[454,318],[456,310]]]],"eye_L_patch":[["eye_L_iris_visible",[[569,280],[573,273],[580,269],[588,268],[596,270],[602,274],[608,282],[609,290],[607,299],[602,305],[597,307],[580,307],[575,304],[571,298],[569,290]]],["eye_L_lash_visible",[[558,282],[561,273],[568,266],[576,261],[586,257],[598,258],[607,255],[605,260],[615,263],[622,268],[630,276],[635,278],[627,286],[619,298],[617,289],[611,278],[603,272],[595,269],[586,268],[577,271],[570,277],[566,284]]],["eye_L_white_visible",[[609,279],[616,282],[619,288],[618,296],[612,303],[605,307],[600,307],[605,302],[608,295],[610,287]]]],"mouth_patch":[["mouth_teeth_visible",[[534,347],[539,344],[547,341],[555,340],[562,341],[559,343],[551,344],[543,345],[537,347]]],["mouth_inner_visible",[[531,350],[535,347],[543,345],[551,344],[559,342],[565,341],[567,345],[568,351],[565,357],[560,362],[552,364],[544,363],[537,359],[533,355]]]]};
 const YV_SEATED_V5_IDS=YV_SEATED_V4_IDS.flatMap(id=>[id,...(YV_SEATED_FACE_RULES[id]||[]).map(r=>r[0])]);
+// v6 supplemental eye textures are not part of the neutral visible partition.
+const YV_SEATED_GAZE_IDS=["eye_R_sclera_fill","eye_R_iris_full","eye_L_sclera_fill","eye_L_iris_full"];
+const YV_SEATED_V6_IDS=[...YV_SEATED_V5_IDS,...YV_SEATED_GAZE_IDS];
 const YV_SEATED_MAX=4000000;
 const YV_SEATED_LABELS={hair_back_L_visible:"後ろ髪・左（可視部）",hair_back_R_visible:"後ろ髪・右（可視部）",hair_front_L_visible:"前側の毛束・左",hair_front_R_visible:"前側の毛束・右",sleeve_ribbon_L_visible:"袖リボン・左",sleeve_ribbon_R_visible:"袖リボン・右",obi_bow_visible:"帯の結び目",obi_bell_visible:"帯の鈴",hair_ornament_L_visible:"髪飾り・左",hair_ornament_R_visible:"髪飾り・右",body_remainder:"残りの本体",eye_L_patch:"目元・左",eye_R_patch:"目元・右",mouth_patch:"口元",ear_L_visible:"狐耳・左",ear_R_visible:"狐耳・右",hair_ahoge:"アホ毛",tail_visible:"尻尾",pendant_L:"袖先の房・左",pendant_R:"袖先の房・右",lower_leg_L:"膝下・左",lower_leg_R:"膝下・右"};
 Object.assign(YV_SEATED_LABELS,{hand_R_visible:"手・右（可視部）",hand_L_visible:"手・左（可視部）",upper_arm_R_visible:"上腕・右（可視部）",upper_arm_L_visible:"上腕・左（可視部）",chest_kimono_visible:"胸元の着物",sleeve_R_visible:"袖・右（可視部）",sleeve_L_visible:"袖・左（可視部）",kimono_hem_visible:"着物の前裾",drape_R_visible:"垂れ布・右",drape_L_visible:"垂れ布・左"});
 Object.assign(YV_SEATED_LABELS,{hair_pin_visible:"小さな髪飾り（可視部）",face_skin_visible:"顔の肌（粗分離）",neck_visible:"首（可視部）",bangs_center_visible:"前髪・中央（可視部）",bangs_R_visible:"前髪・右（可視部）",bangs_L_visible:"前髪・左（可視部）",upper_leg_R_visible:"膝上・右（可視部）",upper_leg_L_visible:"膝上・左（可視部）"});
 Object.assign(YV_SEATED_LABELS,{eye_R_iris_visible:"虹彩・右（可視部）",eye_L_iris_visible:"虹彩・左（可視部）",eye_R_lash_visible:"まつげ・右（可視部）",eye_L_lash_visible:"まつげ・左（可視部）",eye_R_white_visible:"白目・右（可視部）",eye_L_white_visible:"白目・左（可視部）",mouth_teeth_visible:"歯（可視部）",mouth_inner_visible:"口内（可視部）"});
+Object.assign(YV_SEATED_LABELS,{eye_R_sclera_fill:"白目下地・右（補完）",eye_L_sclera_fill:"白目下地・左（補完）",eye_R_iris_full:"虹彩全体・右（補完）",eye_L_iris_full:"虹彩全体・左（補完）"});
 function seatedLayerLabel(id){return YV_SEATED_LABELS[id]||id;}
 function seatedInside(x,y,poly){
  let hit=false;
@@ -60,7 +64,7 @@ async function seatedUpgradeFace(pack){
  return seatedValidate({...pack,schemaVersion:5,layers});
 }
 function seatedValidate(pack){
- const ids=pack?.schemaVersion===1?YV_SEATED_IDS:pack?.schemaVersion===2?YV_SEATED_V2_IDS:pack?.schemaVersion===3?YV_SEATED_V3_IDS:pack?.schemaVersion===4?YV_SEATED_V4_IDS:pack?.schemaVersion===5?YV_SEATED_V5_IDS:null;
+ const ids=pack?.schemaVersion===1?YV_SEATED_IDS:pack?.schemaVersion===2?YV_SEATED_V2_IDS:pack?.schemaVersion===3?YV_SEATED_V3_IDS:pack?.schemaVersion===4?YV_SEATED_V4_IDS:pack?.schemaVersion===5?YV_SEATED_V5_IDS:pack?.schemaVersion===6?YV_SEATED_V6_IDS:null;
  if(!pack||pack.kind!=="yuzuki-seated"||!ids||pack.width!==1024||pack.height!==1536||!Array.isArray(pack.layers)||pack.layers.length!==ids.length)throw Error("座りモデルの形式が違います");
  let bytes=0;
  for(let i=0;i<pack.layers.length;i++){
@@ -111,13 +115,35 @@ function seatedPose(t,mood,voice=0,blink=false,pet=0,cfg={},moving=true){
  const gain=(mood==="sleeping"?.12:mood==="sad"?.35:mood==="happy"?1.35:1)*(1-.65*p);
  return {ears:[Math.sin(t*2.4)*.8*gain,Math.sin(t*2.4+.9)*.8*gain],hair:cfg.hairMotion?Math.sin(t*2.7)*1.2*gain:0,pendants:cfg.accessoryMotion?[Math.sin(t*2.1)*1.7*gain,Math.sin(t*2.1+.8)*1.7*gain]:[0,0],legs:cfg.legMotion?[Math.sin(t*2.3)*.65*gain,Math.sin(t*2.3+Math.PI)*.65*gain]:[0,0],eye:cfg.lipSync&&(blink||mood==="sleeping"||p>.75)?-.68:0,mouth:cfg.lipSync?-.42+.6*l:0};
 }
+function seatedGazeOffset(x,y){
+ return [Math.round(yvSeatClamp(x,-1,1)*3),Math.round(yvSeatClamp(y,-1,1)*2)];
+}
+// Reconstruct only inside the eye opening. Source-atop retains the sclera
+// alpha mask, so iris pixels cannot cross the eyelid boundary.
+function seatedDrawGaze(ctx,model,gaze,excludedId){
+ if(model.schemaVersion!==6||!gaze)return;
+ const [dx,dy]=seatedGazeOffset(...gaze);
+ if(!dx&&!dy)return;
+ for(const side of ["R","L"]){
+  const base=model.layers.find(l=>l.id==="eye_"+side+"_sclera_fill"),iris=model.layers.find(l=>l.id==="eye_"+side+"_iris_full");
+  if(!base||!iris||[base.id,iris.id].includes(excludedId))continue;
+  if(!model.gazeCanvas)model.gazeCanvas=document.createElement("canvas");
+  const c=model.gazeCanvas;if(c.width!==base.w||c.height!==base.h){c.width=base.w;c.height=base.h;}
+  const g=c.getContext("2d");g.globalCompositeOperation="source-over";g.clearRect(0,0,c.width,c.height);
+  g.drawImage(base.img,0,0);
+  g.globalCompositeOperation="source-atop";
+  g.drawImage(iris.img,iris.x-base.x+dx,iris.y-base.y+dy);
+  g.globalCompositeOperation="source-over";
+  ctx.drawImage(c,base.x,base.y);
+ }
+}
 function seatedDraw(ctx,model,pose,native=false,excludedId=null){
  ctx.clearRect(0,0,native?1024:512,native?1536:768);ctx.save();if(!native)ctx.scale(.5,.5);
  for(const l of model.layers){
-  if(l.id===excludedId)continue;
+  if(l.id===excludedId||YV_SEATED_GAZE_IDS.includes(l.id))continue;
   const {id,img,x,y,w,h,pivot}=l;
-  if(model.schemaVersion!==5&&(id==="eye_R_patch"||id==="eye_L_patch")){seatedDrawPatch(ctx,l,pose.eye);continue;}
-  if(model.schemaVersion!==5&&id==="mouth_patch"){seatedDrawPatch(ctx,l,pose.mouth);continue;}
+  if(!(model.schemaVersion>=5)&&(id==="eye_R_patch"||id==="eye_L_patch")){seatedDrawPatch(ctx,l,pose.eye);continue;}
+  if(!(model.schemaVersion>=5)&&id==="mouth_patch"){seatedDrawPatch(ctx,l,pose.mouth);continue;}
   const i=id.includes("_R")?0:1;
   let angle=id.startsWith("ear_")?pose.ears[i]:id==="hair_ahoge"?pose.hair:id.startsWith("pendant_")?pose.pendants[i]:0;
   ctx.save();
@@ -128,6 +154,7 @@ function seatedDraw(ctx,model,pose,native=false,excludedId=null){
   }
   ctx.drawImage(img,x,y,w,h);ctx.restore();
  }
+ seatedDrawGaze(ctx,model,pose.gaze,excludedId);
  ctx.restore();
 }
-if(typeof module!=="undefined")module.exports={YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw};
+if(typeof module!=="undefined")module.exports={YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,YV_SEATED_V6_IDS,YV_SEATED_GAZE_IDS,seatedGazeOffset,seatedDrawGaze,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw};
