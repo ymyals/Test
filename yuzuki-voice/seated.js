@@ -59,6 +59,10 @@ const YV_SEATED_BACKGROUND_POLYGONS=[[[162.5,550],[196,519],[205.5,513.5],[193.5
 // v0.21 alpha refinement: packed original-coordinate runs, not a new illustration.
 const YV_SEATED_BACKGROUND_V21_SOURCE={"tail_visible":[728,352,291,468,3433875830],"lower_leg_R":[373,946,188,573,3957411112],"lower_leg_L":[475,948,184,586,2065859446],"body_remainder":[22,0,985,1526,2640850436],"hair_back_L_visible":[651,332,373,628,1041777651],"hair_back_R_visible":[0,356,437,604,3507023983],"hair_ornament_L_visible":[650,184,112,280,2815924302],"hair_ornament_R_visible":[252,160,182,340,2452373337],"bangs_L_visible":[495,82,221,302,4243260623]};
 const YV_SEATED_BACKGROUND_V21_RUNS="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A0BtjgHAc44DQI2OAcCTjgNArY4BuLOOA0DNjgG4044CQO2OAbjzjgJADY8CsBOPAkAtjwHQL48BsDOPAUBNjwOgU48BQG2PAqhzjwFAjY8BIJGPAaiTjwFArY8ByK+PASCxjwOYs48BQM2PAcDPjwEg0Y8BiNOPAqDTjwI47Y8BIPGPA5DzjwI4DZABwA+QApgTkAI4LZABwC+QA5AzkAI4TZADiFOQAjhtkAKwb5ACkHOQAjiNkAG4j5ADiJOQAjitkAKwr5AEgLOQAjjNkAKoz5ACiNOQAjjtkAGw75ADgPOQAjgNkQKoD5EDgBORAjgtkQKoL5EDeDORAjhNkQGoT5EEcFORAjhtkQOYb5EDeHORAzCNkQKgj5ECeJORAzCtkQOYr5EBGLGRA3CzkQIwzZEBSM2RA5DPkQEY0ZEBWNORA3DTkQIw7ZEBSO2RA5DvkQEY8ZEEYPORAjANkgOQD5IDaBOSAjAtkgOIL5IDaDOSAjBNkgOIT5IEWFOSAjBtkgOIb5IDYHOSAjCNkgSAj5IDYJOSAjCtkgOAr5IDWLOSAjDNkgR4z5IDWNOSAjDtkgR475IEUPOSAjANkwR4D5MDUBOTAjAtkwRwL5MDUDOTAyhNkwN4T5MFQFOTAyhtkwRwb5MDSHOTAyiNkwRwj5MDSJOTBCitkwRor5MFOLOTBCjNkwRoz5MDQNOTBCjtkwNo75MEOPOTBCgNlANoD5QEOBOUAygtlARgL5QDODOUAyhNlANgT5QBAFGUBShTlAIobZQEWG+UAQBxlAQwc5QCKI2UBVCPlAMwk5QCKK2UA1ivlAUgs5QCKM2UA1jPlAQo05QDIO2UA1DvlAQg85QDIA2VA1APlQUYE5UDIC2VBEgvlQQgM5UDIE2VBEBPlQQYU5UEIG2VA0hvlQH4cJUEGHOVBCCNlQNIj5UB+JCVAxiTlQQgrZUDQK+VAfiwlQQQs5UCIM2VATjNlQNAz5UB+NCVBBDTlQIg7ZUCQO+VAfjwlQMQ85UCIA2WATAPlgJAD5YFABOWAiAtlgM4L5YECDOWAiBNlgI4T5YDCFOWAiBtlgMwb5YF+HKWAxiNlgMoj5YEAJOWAxitlgMor5YDALOWAxjNlgMoz5YB8NCWAfDSlgMA05YEGO2WAyDvlgHw8JYE+PKWBBgNlwMgD5cB8BCXA/gSlwMYLZcCKC+XA/gylwIYTZcDGE+XA/BSlwMYbZcDGG+XA/BylwMYjZcBII+XAeCSlwPwkpcDGK2XASCvlwPospcDGM2XAxDPlwPo0pcDGO2XARjvlwHY8pcC8PKXAxgNmAIQD5gB4BKYAfASmAQQLZgCCC+YAeAymAHwMpgEEE2YARBPmALoUpgDEG2YARBvmAMQjZgBCI+YAxCtmAIAr5gDEM2YAQjPmAMQ7ZgB0PKYAxANmQL4DpkBwBKZAtASmQMQLZkBAC+ZA8gymQMQTZkCyFKZAhBtmQH4bpkB0HCZAbhymQLIcpkBEI2ZAfiOmQPAkpkBEK2ZAsCymQEQzZkB8M6ZAbDSmQLA0pkCEO2ZAujumQK48pkCEA2aAcgQmgK4EpoCEC2aAcgwmgK4MpoBGE2aAuBOmgKwUpoCsHKaAbCSmgHgrpoDoLKaARDNmgHYzpoCqNKaAgjtmgHY7poBwPCaAajymgEQDZsBwBCbAZgSmwGoEpsCuDCbAaAymwHQTpsBuFCbAaBSmwHQbpsCuHCbAaBymwK4kJsBCK2bAciwmwEIzZsByM6bArDQmwHI0JsCsPCbAcjwmwKwEJwCsDCc";
+// v0.22: conservative one-pixel alpha refinement of the combined visible silhouette.
+const YV_SEATED_EDGE_SOURCE={15:717596216,16:745767058,17:2737707269};
+const YV_SEATED_EDGE_REGIONS=[[0,450,350,950],[240,175,435,365],[645,175,775,365],[715,350,1024,960],[370,1090,665,1536]];
+const YV_SEATED_EDGE_IDS=Object.keys(YV_SEATED_BACKGROUND_V21_SOURCE);
 const YV_SEATED_MAX=4000000;
 const YV_SEATED_LABELS={hair_back_L_visible:"後ろ髪・左（可視部）",hair_back_R_visible:"後ろ髪・右（可視部）",hair_front_L_visible:"前側の毛束・左",hair_front_R_visible:"前側の毛束・右",sleeve_ribbon_L_visible:"袖リボン・左",sleeve_ribbon_R_visible:"袖リボン・右",obi_bow_visible:"帯の結び目",obi_bell_visible:"帯の鈴",hair_ornament_L_visible:"髪飾り・左",hair_ornament_R_visible:"髪飾り・右",body_remainder:"残りの本体",eye_L_patch:"目元・左",eye_R_patch:"目元・右",mouth_patch:"口元",ear_L_visible:"狐耳・左",ear_R_visible:"狐耳・右",hair_ahoge:"アホ毛",tail_visible:"尻尾",pendant_L:"袖先の房・左",pendant_R:"袖先の房・右",lower_leg_L:"膝下・左",lower_leg_R:"膝下・右"};
 Object.assign(YV_SEATED_LABELS,{hand_R_visible:"手・右（可視部）",hand_L_visible:"手・左（可視部）",upper_arm_R_visible:"上腕・右（可視部）",upper_arm_L_visible:"上腕・左（可視部）",chest_kimono_visible:"胸元の着物",sleeve_R_visible:"袖・右（可視部）",sleeve_L_visible:"袖・左（可視部）",kimono_hem_visible:"着物の前裾",drape_R_visible:"垂れ布・右",drape_L_visible:"垂れ布・左"});
@@ -119,7 +123,7 @@ async function seatedUpgradeFace(pack){
  return seatedValidate({...pack,schemaVersion:5,layers});
 }
 function seatedValidate(pack){
- const ids=pack?.schemaVersion===1?YV_SEATED_IDS:pack?.schemaVersion===2?YV_SEATED_V2_IDS:pack?.schemaVersion===3?YV_SEATED_V3_IDS:pack?.schemaVersion===4?YV_SEATED_V4_IDS:pack?.schemaVersion===5?YV_SEATED_V5_IDS:pack?.schemaVersion===6?YV_SEATED_V6_IDS:pack?.schemaVersion===7?YV_SEATED_V7_IDS:pack?.schemaVersion===8?YV_SEATED_V8_IDS:pack?.schemaVersion===9?YV_SEATED_V9_IDS:pack?.schemaVersion===10?YV_SEATED_V10_IDS:pack?.schemaVersion===11?YV_SEATED_V11_IDS:pack?.schemaVersion===12?YV_SEATED_V12_IDS:pack?.schemaVersion===13?YV_SEATED_V13_IDS:pack?.schemaVersion===14?YV_SEATED_V14_IDS:(pack?.schemaVersion===15||pack?.schemaVersion===16||pack?.schemaVersion===17)?YV_SEATED_V15_IDS:null;
+ const ids=pack?.schemaVersion===1?YV_SEATED_IDS:pack?.schemaVersion===2?YV_SEATED_V2_IDS:pack?.schemaVersion===3?YV_SEATED_V3_IDS:pack?.schemaVersion===4?YV_SEATED_V4_IDS:pack?.schemaVersion===5?YV_SEATED_V5_IDS:pack?.schemaVersion===6?YV_SEATED_V6_IDS:pack?.schemaVersion===7?YV_SEATED_V7_IDS:pack?.schemaVersion===8?YV_SEATED_V8_IDS:pack?.schemaVersion===9?YV_SEATED_V9_IDS:pack?.schemaVersion===10?YV_SEATED_V10_IDS:pack?.schemaVersion===11?YV_SEATED_V11_IDS:pack?.schemaVersion===12?YV_SEATED_V12_IDS:pack?.schemaVersion===13?YV_SEATED_V13_IDS:pack?.schemaVersion===14?YV_SEATED_V14_IDS:(pack?.schemaVersion===15||pack?.schemaVersion===16||pack?.schemaVersion===17||pack?.schemaVersion===18)?YV_SEATED_V15_IDS:null;
  if(!pack||pack.kind!=="yuzuki-seated"||!ids||pack.width!==1024||pack.height!==1536||!Array.isArray(pack.layers)||pack.layers.length!==ids.length)throw Error("座りモデルの形式が違います");
  let bytes=0;
  for(let i=0;i<pack.layers.length;i++){
@@ -197,6 +201,62 @@ function seatedApplyBackgroundCleanup(layers,mask,canvasFactory=()=>document.cre
   return {...l,img:c};
  });
 }
+function seatedEdgeSignature(pack){
+ return seatedBackgroundHash(pack.layers.map(l=>[l.id,l.x,l.y,l.w,l.h,l.pivot.join(","),seatedBackgroundHash(l.png)].join(":")).join("|"));
+}
+function seatedCanRefineEdge(pack,backgroundRefined=false){
+ return (pack.schemaVersion===17||((pack.schemaVersion===15||pack.schemaVersion===16)&&backgroundRefined))&&seatedEdgeSignature(pack)===YV_SEATED_EDGE_SOURCE[pack.schemaVersion];
+}
+// Read combined silhouette, never smooth internal cutout boundaries.
+// Require an adjacent fully surrounded core, protecting thin isolated strands.
+function seatedEdgeFactors(occ,w=1024,h=1536,regions=YV_SEATED_EDGE_REGIONS){
+ const counts=new Uint8Array(w*h),core=new Uint8Array(w*h),out=new Uint8Array(w*h).fill(255);
+ const at=(x,y)=>x>=0&&x<w&&y>=0&&y<h?occ[y*w+x]:0;
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const i=y*w+x;if(occ[i]<250)continue;
+  let n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if((dx||dy)&&at(x+dx,y+dy)>=250)n++;
+  counts[i]=n;core[i]=n===8?1:0;
+ }
+ const isCore=(x,y)=>x>=0&&x<w&&y>=0&&y<h&&core[y*w+x]===1;
+ for(const [x0,y0,x1,y1] of regions)for(let y=Math.max(0,y0);y<Math.min(h,y1);y++)for(let x=Math.max(0,x0);x<Math.min(w,x1);x++){
+  const i=y*w+x,n=counts[i];if(occ[i]<250||n<4||n>7)continue;
+  if(at(x-1,y)&&at(x+1,y)&&at(x,y-1)&&at(x,y+1))continue;
+  if(!(isCore(x-1,y)||isCore(x+1,y)||isCore(x,y-1)||isCore(x,y+1)))continue;
+  out[i]=[199,217,235,245][n-4];
+ }
+ return out;
+}
+function seatedEdgeApplyPixels(data,layer,factors,stride=1024){
+ let changed=0;
+ for(let y=0;y<layer.h;y++)for(let x=0;x<layer.w;x++){
+  const i=(y*layer.w+x)*4+3,f=factors[(layer.y+y)*stride+layer.x+x];
+  if(f===255||!data[i])continue;
+  const next=Math.floor((data[i]*f+127)/255);
+  if(next!==data[i]){data[i]=next;changed++;}
+ }
+ return changed;
+}
+function seatedApplyEdgeRefinement(layers,canvasFactory=()=>document.createElement("canvas")){
+ const occ=new Uint8Array(1024*1536),visibleIds=new Set([...YV_SEATED_V5_IDS,...YV_SEATED_FRINGE_IDS,...YV_SEATED_REFINED_IDS,...YV_SEATED_FOREHEAD_IDS,...YV_SEATED_JAW_HAIR_IDS]);
+ const ids=new Set(YV_SEATED_EDGE_IDS),candidates=new Map(),scratch=canvasFactory();
+ for(const l of layers){
+  if(!visibleIds.has(l.id))continue;
+  scratch.width=l.w;scratch.height=l.h;
+  const ctx=scratch.getContext("2d",{willReadFrequently:true});ctx.drawImage(l.img,0,0);
+  const pixels=ctx.getImageData(0,0,l.w,l.h);
+  for(let y=0;y<l.h;y++)for(let x=0;x<l.w;x++){
+   const k=(l.y+y)*1024+l.x+x;
+   occ[k]=Math.max(occ[k],pixels.data[(y*l.w+x)*4+3]);
+  }
+  if(ids.has(l.id))candidates.set(l.id,pixels);
+ }
+ const factors=seatedEdgeFactors(occ);
+ return layers.map(l=>{
+  const pixels=candidates.get(l.id);if(!pixels||!seatedEdgeApplyPixels(pixels.data,l,factors))return l;
+  const c=canvasFactory();c.width=l.w;c.height=l.h;c.getContext("2d").putImageData(pixels,0,0);
+  return {...l,img:c};
+ });
+}
 async function seatedLoad(pack){
  seatedValidate(pack);
  const layers=await Promise.all(pack.layers.map(l=>new Promise((resolve,reject)=>{
@@ -205,7 +265,9 @@ async function seatedLoad(pack){
  const clean=seatedCanCleanBackground(pack),refine=seatedCanCleanBackgroundV21(pack,clean);
  let result=clean?seatedApplyBackgroundCleanup(layers,seatedBackgroundMask()):layers;
  if(refine)result=seatedApplyBackgroundCleanup(result,seatedBackgroundV21Mask(),undefined,new Set(Object.keys(YV_SEATED_BACKGROUND_V21_SOURCE)));
- return {layers:result,schemaVersion:refine?17:clean?16:pack.schemaVersion,backgroundCleanup:clean||pack.schemaVersion>=16};
+ const edge=seatedCanRefineEdge(pack,refine);
+ if(edge)result=seatedApplyEdgeRefinement(result);
+ return {layers:result,schemaVersion:edge?18:refine?17:clean?16:pack.schemaVersion,backgroundCleanup:clean||pack.schemaVersion>=16,edgeAlphaCleanup:edge||pack.schemaVersion===18};
 }
 function seatedActive(cfg,model){return !!(cfg.fullBody&&cfg.seatedMode&&model);}
 const yvSeatClamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,Number.isFinite(v)?v:0));
@@ -414,4 +476,4 @@ function seatedDrawFringePartsTrial(ctx,model,amounts,showUnderlay=true){
  }
  return true;
 }
-if(typeof module!=="undefined")module.exports={YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,YV_SEATED_V6_IDS,YV_SEATED_GAZE_IDS,YV_SEATED_V7_IDS,YV_SEATED_LID_IDS,YV_SEATED_V8_IDS,YV_SEATED_MOUTH_IDS,YV_SEATED_REFERENCE_IDS,YV_SEATED_V9_IDS,YV_SEATED_EYE_RIG_IDS,YV_SEATED_V10_IDS,YV_SEATED_FRINGE_IDS,YV_SEATED_V11_IDS,YV_SEATED_REFINED_IDS,YV_SEATED_V12_IDS,YV_SEATED_FOREHEAD_IDS,YV_SEATED_BROW_SAMPLE_IDS,YV_SEATED_V13_IDS,YV_SEATED_JAW_HAIR_IDS,YV_SEATED_FACE_BASE_IDS,YV_SEATED_BROW_PIGMENT_IDS,YV_SEATED_V14_IDS,YV_SEATED_FRINGE_UNDERLAY,YV_SEATED_V15_IDS,YV_SEATED_SIDE_UNDERLAYS,YV_SEATED_FRINGE_SPECS,YV_SEATED_BACKGROUND_SOURCE,seatedBackgroundHash,seatedCanCleanBackground,seatedBackgroundMask,YV_SEATED_BACKGROUND_V21_SOURCE,seatedBackgroundV21Mask,seatedCanCleanBackgroundV21,seatedClearBackgroundLayer,seatedApplyBackgroundCleanup,seatedFringePartOffset,seatedDrawFringePartsTrial,seatedFringeOffset,seatedDrawFringeTrial,seatedDebugGroup,seatedEyeKeyform,seatedEyeStrips,seatedDrawContinuousEyes,seatedMouthStage,seatedDrawMouth,YV_SEATED_BLINK_MS,seatedBlinkAmount,seatedLidStage,seatedDrawLids,seatedGazeOffset,seatedDrawGaze,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw};
+if(typeof module!=="undefined")module.exports={YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,YV_SEATED_V6_IDS,YV_SEATED_GAZE_IDS,YV_SEATED_V7_IDS,YV_SEATED_LID_IDS,YV_SEATED_V8_IDS,YV_SEATED_MOUTH_IDS,YV_SEATED_REFERENCE_IDS,YV_SEATED_V9_IDS,YV_SEATED_EYE_RIG_IDS,YV_SEATED_V10_IDS,YV_SEATED_FRINGE_IDS,YV_SEATED_V11_IDS,YV_SEATED_REFINED_IDS,YV_SEATED_V12_IDS,YV_SEATED_FOREHEAD_IDS,YV_SEATED_BROW_SAMPLE_IDS,YV_SEATED_V13_IDS,YV_SEATED_JAW_HAIR_IDS,YV_SEATED_FACE_BASE_IDS,YV_SEATED_BROW_PIGMENT_IDS,YV_SEATED_V14_IDS,YV_SEATED_FRINGE_UNDERLAY,YV_SEATED_V15_IDS,YV_SEATED_SIDE_UNDERLAYS,YV_SEATED_FRINGE_SPECS,YV_SEATED_BACKGROUND_SOURCE,seatedBackgroundHash,seatedCanCleanBackground,seatedBackgroundMask,YV_SEATED_BACKGROUND_V21_SOURCE,seatedBackgroundV21Mask,seatedCanCleanBackgroundV21,YV_SEATED_EDGE_SOURCE,seatedEdgeSignature,seatedCanRefineEdge,seatedEdgeFactors,seatedEdgeApplyPixels,seatedApplyEdgeRefinement,seatedClearBackgroundLayer,seatedApplyBackgroundCleanup,seatedFringePartOffset,seatedDrawFringePartsTrial,seatedFringeOffset,seatedDrawFringeTrial,seatedDebugGroup,seatedEyeKeyform,seatedEyeStrips,seatedDrawContinuousEyes,seatedMouthStage,seatedDrawMouth,YV_SEATED_BLINK_MS,seatedBlinkAmount,seatedLidStage,seatedDrawLids,seatedGazeOffset,seatedDrawGaze,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw};
