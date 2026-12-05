@@ -130,11 +130,13 @@ function seatedGazeOffset(x,y){
 }
 // Reconstruct only inside the eye opening. Source-atop retains the sclera
 // alpha mask, so iris pixels cannot cross the eyelid boundary.
-function seatedDrawGaze(ctx,model,gaze,excludedId){
+function seatedDrawGaze(ctx,model,gaze,excludedId,lids){
  if(!(model.schemaVersion>=6)||!gaze)return;
  const [dx,dy]=seatedGazeOffset(...gaze);
  if(!dx&&!dy)return;
- for(const side of ["R","L"]){
+ for(const [i,side] of ["R","L"].entries()){
+  // Fully closed lids need no reconstructed iris beneath them. This also avoids edge ghosts.
+  if(model.schemaVersion>=7&&Array.isArray(lids)&&seatedLidStage(lids[i])===3&&excludedId!=="eye_"+side+"_lid_3")continue;
   const base=model.layers.find(l=>l.id==="eye_"+side+"_sclera_fill"),iris=model.layers.find(l=>l.id==="eye_"+side+"_iris_full");
   if(!base||!iris||[base.id,iris.id].includes(excludedId))continue;
   if(!model.gazeCanvas)model.gazeCanvas=document.createElement("canvas");
@@ -197,7 +199,7 @@ function seatedDraw(ctx,model,pose,native=false,excludedId=null){
   }
   ctx.drawImage(img,x,y,w,h);ctx.restore();
  }
- seatedDrawGaze(ctx,model,pose.gaze,excludedId);
+ seatedDrawGaze(ctx,model,pose.gaze,excludedId,pose.lids);
  seatedDrawLids(ctx,model,pose.lids,excludedId);
  seatedDrawMouth(ctx,model,pose.mouthShape,excludedId);
  ctx.restore();
