@@ -114,3 +114,14 @@ test("schema 19 retains neutral and facial draw order of schema 18",()=>{
  const draw=schemaVersion=>{const a=[];seatedDraw(new Proxy({},{get:(_,k)=>(...v)=>a.push([k,...v])}),{schemaVersion,layers},{...seatedPose(0,"neutral",0,false,0,{},false),lids:[1,1],legacyLids:true,mouthShape:"closed"},true);return a;};
  assert.deepEqual(draw(19),draw(18));
 });
+
+test("schema 20 accepts the existing 91-layer layout without repeating cleanup",()=>{
+ const p={...pack15(),schemaVersion:20};assert.equal(seatedValidate(p),p);assert.equal(p.layers.length,91);assert.equal(seatedCanCleanBackground(p),false);assert.equal(seatedCanCleanBackgroundV21(p),false);assert.equal(seatedCanRefineEdge(p,true),false);
+});
+test("schema 20 preserves legacy and continuous facial draw order",()=>{
+ const layers=pack15().layers.map(l=>({...l,img:l.id}));
+ for(const legacyLids of [true,false]){
+  const draw=schemaVersion=>{const a=[];seatedDraw(new Proxy({},{get:(_,k)=>(...v)=>a.push([k,...v])}),{schemaVersion,layers},{...seatedPose(0,"neutral",0,false,0,{},false),lids:[0,0],legacyLids,mouthShape:"closed"},true);return a;};
+  assert.deepEqual(draw(20),draw(19));
+ }
+});

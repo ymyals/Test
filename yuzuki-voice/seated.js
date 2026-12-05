@@ -123,7 +123,7 @@ async function seatedUpgradeFace(pack){
  return seatedValidate({...pack,schemaVersion:5,layers});
 }
 function seatedValidate(pack){
- const ids=pack?.schemaVersion===1?YV_SEATED_IDS:pack?.schemaVersion===2?YV_SEATED_V2_IDS:pack?.schemaVersion===3?YV_SEATED_V3_IDS:pack?.schemaVersion===4?YV_SEATED_V4_IDS:pack?.schemaVersion===5?YV_SEATED_V5_IDS:pack?.schemaVersion===6?YV_SEATED_V6_IDS:pack?.schemaVersion===7?YV_SEATED_V7_IDS:pack?.schemaVersion===8?YV_SEATED_V8_IDS:pack?.schemaVersion===9?YV_SEATED_V9_IDS:pack?.schemaVersion===10?YV_SEATED_V10_IDS:pack?.schemaVersion===11?YV_SEATED_V11_IDS:pack?.schemaVersion===12?YV_SEATED_V12_IDS:pack?.schemaVersion===13?YV_SEATED_V13_IDS:pack?.schemaVersion===14?YV_SEATED_V14_IDS:(pack?.schemaVersion===15||pack?.schemaVersion===16||pack?.schemaVersion===17||pack?.schemaVersion===18||pack?.schemaVersion===19)?YV_SEATED_V15_IDS:null;
+ const ids=pack?.schemaVersion===1?YV_SEATED_IDS:pack?.schemaVersion===2?YV_SEATED_V2_IDS:pack?.schemaVersion===3?YV_SEATED_V3_IDS:pack?.schemaVersion===4?YV_SEATED_V4_IDS:pack?.schemaVersion===5?YV_SEATED_V5_IDS:pack?.schemaVersion===6?YV_SEATED_V6_IDS:pack?.schemaVersion===7?YV_SEATED_V7_IDS:pack?.schemaVersion===8?YV_SEATED_V8_IDS:pack?.schemaVersion===9?YV_SEATED_V9_IDS:pack?.schemaVersion===10?YV_SEATED_V10_IDS:pack?.schemaVersion===11?YV_SEATED_V11_IDS:pack?.schemaVersion===12?YV_SEATED_V12_IDS:pack?.schemaVersion===13?YV_SEATED_V13_IDS:pack?.schemaVersion===14?YV_SEATED_V14_IDS:(pack?.schemaVersion===15||pack?.schemaVersion===16||pack?.schemaVersion===17||pack?.schemaVersion===18||pack?.schemaVersion===19||pack?.schemaVersion===20)?YV_SEATED_V15_IDS:null;
  if(!pack||pack.kind!=="yuzuki-seated"||!ids||pack.width!==1024||pack.height!==1536||!Array.isArray(pack.layers)||pack.layers.length!==ids.length)throw Error("座りモデルの形式が違います");
  let bytes=0;
  for(let i=0;i<pack.layers.length;i++){
@@ -267,7 +267,7 @@ async function seatedLoad(pack){
  if(refine)result=seatedApplyBackgroundCleanup(result,seatedBackgroundV21Mask(),undefined,new Set(Object.keys(YV_SEATED_BACKGROUND_V21_SOURCE)));
  const edge=seatedCanRefineEdge(pack,refine);
  if(edge)result=seatedApplyEdgeRefinement(result);
- return {layers:result,schemaVersion:edge?18:refine?17:clean?16:pack.schemaVersion,backgroundCleanup:clean||pack.schemaVersion>=16,edgeAlphaCleanup:edge||pack.schemaVersion>=18,hairMatteRefined:pack.schemaVersion===19};
+ return {layers:result,schemaVersion:edge?18:refine?17:clean?16:pack.schemaVersion,backgroundCleanup:clean||pack.schemaVersion>=16,edgeAlphaCleanup:edge||pack.schemaVersion>=18,hairMatteRefined:pack.schemaVersion>=19,fullMatteRefined:pack.schemaVersion===20};
 }
 function seatedActive(cfg,model){return !!(cfg.fullBody&&cfg.seatedMode&&model);}
 const yvSeatClamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,Number.isFinite(v)?v:0));
