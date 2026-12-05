@@ -103,3 +103,14 @@ test("schema 18 preserves 91-layer layout; unknown models and already processed 
 test("edge factor map smooths thick exterior edges but preserves thin strands and interior",()=>{const w=11,h=10,a=new Uint8Array(w*h);for(let y=2;y<8;y++)for(let x=2;x<8;x++)a[y*w+x]=255;for(let y=2;y<8;y++)a[y*w+9]=255;const f=seatedEdgeFactors(a,w,h,[[0,0,w,h]]);assert.equal(f[4*w+2],217);assert.equal(f[4*w+4],255);assert.equal(f[4*w+9],255);assert.equal(f[2*w+2],255);assert.equal(f[0],255);});
 test("edge map is restricted to chosen regions and leaves existing semi-transparent pixels alone",()=>{const w=9,h=9,a=new Uint8Array(w*h);for(let y=1;y<8;y++)for(let x=1;x<8;x++)a[y*w+x]=255;a[4*w+1]=128;const f=seatedEdgeFactors(a,w,h,[[0,0,3,9]]);assert.equal(f[4*w+1],255);assert.equal(f[2*w+1],217);assert.equal(f[4*w+7],255);});
 test("edge alpha changes only alpha channel with exact rounding and no new opaque or transparent pixels",()=>{const a=new Uint8ClampedArray([10,20,30,255,40,50,60,250,70,80,90,0,100,110,120,255]);const f=new Uint8Array([255,217,199,245]);assert.equal(seatedEdgeApplyPixels(a,{x:0,y:0,w:2,h:2},f,2),2);assert.deepEqual(Array.from(a),[10,20,30,255,40,50,60,213,70,80,90,0,100,110,120,245]);});
+
+test("schema 19 accepts the existing 91-layer layout, never repeats edge cleanup",()=>{
+ const p={...pack15(),schemaVersion:19};
+ assert.equal(seatedValidate(p),p);assert.equal(p.layers.length,91);
+ assert.equal(seatedCanCleanBackground(p),false);assert.equal(seatedCanCleanBackgroundV21(p),false);assert.equal(seatedCanRefineEdge(p,true),false);
+});
+test("schema 19 retains neutral and facial draw order of schema 18",()=>{
+ const layers=pack15().layers.map(l=>({...l,img:l.id}));
+ const draw=schemaVersion=>{const a=[];seatedDraw(new Proxy({},{get:(_,k)=>(...v)=>a.push([k,...v])}),{schemaVersion,layers},{...seatedPose(0,"neutral",0,false,0,{},false),lids:[1,1],legacyLids:true,mouthShape:"closed"},true);return a;};
+ assert.deepEqual(draw(19),draw(18));
+});
