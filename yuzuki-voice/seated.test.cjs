@@ -1,4 +1,4 @@
-const test=require("node:test"),assert=require("node:assert/strict");const {YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,YV_SEATED_V6_IDS,YV_SEATED_GAZE_IDS,YV_SEATED_V7_IDS,YV_SEATED_LID_IDS,YV_SEATED_V8_IDS,YV_SEATED_MOUTH_IDS,YV_SEATED_REFERENCE_IDS,YV_SEATED_V9_IDS,YV_SEATED_EYE_RIG_IDS,YV_SEATED_V10_IDS,YV_SEATED_FRINGE_IDS,YV_SEATED_V11_IDS,YV_SEATED_REFINED_IDS,YV_SEATED_V12_IDS,YV_SEATED_FOREHEAD_IDS,YV_SEATED_BROW_SAMPLE_IDS,YV_SEATED_V13_IDS,YV_SEATED_JAW_HAIR_IDS,YV_SEATED_FACE_BASE_IDS,YV_SEATED_BROW_PIGMENT_IDS,YV_SEATED_V14_IDS,YV_SEATED_FRINGE_UNDERLAY,YV_SEATED_V15_IDS,YV_SEATED_SIDE_UNDERLAYS,YV_SEATED_FRINGE_SPECS,YV_SEATED_BACKGROUND_SOURCE,seatedBackgroundHash,seatedCanCleanBackground,seatedBackgroundMask,YV_SEATED_BACKGROUND_V21_SOURCE,seatedBackgroundV21Mask,seatedCanCleanBackgroundV21,YV_SEATED_EDGE_SOURCE,seatedEdgeSignature,seatedCanRefineEdge,seatedEdgeFactors,seatedEdgeApplyPixels,seatedApplyEdgeRefinement,seatedClearBackgroundLayer,seatedApplyBackgroundCleanup,seatedFringePartOffset,seatedDrawFringePartsTrial,seatedFringeOffset,seatedDrawFringeTrial,seatedDebugGroup,seatedEyeKeyform,seatedEyeStrips,seatedDrawContinuousEyes,seatedMouthStage,seatedDrawMouth,YV_SEATED_BLINK_MS,seatedBlinkAmount,seatedLidStage,seatedDrawLids,seatedGazeOffset,seatedDrawGaze,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw}=require("./seated.js");
+const test=require("node:test"),assert=require("node:assert/strict");const {YV_SEATED_IDS,YV_SEATED_V2_IDS,YV_SEATED_NEW_IDS,YV_SEATED_V3_IDS,YV_SEATED_BODY_IDS,YV_SEATED_V4_IDS,YV_SEATED_HEAD_IDS,YV_SEATED_V5_IDS,YV_SEATED_FACE_RULES,YV_SEATED_V6_IDS,YV_SEATED_GAZE_IDS,YV_SEATED_V7_IDS,YV_SEATED_LID_IDS,YV_SEATED_V8_IDS,YV_SEATED_MOUTH_IDS,YV_SEATED_REFERENCE_IDS,YV_SEATED_V9_IDS,YV_SEATED_EYE_RIG_IDS,YV_SEATED_V10_IDS,YV_SEATED_FRINGE_IDS,YV_SEATED_V11_IDS,YV_SEATED_REFINED_IDS,YV_SEATED_V12_IDS,YV_SEATED_FOREHEAD_IDS,YV_SEATED_BROW_SAMPLE_IDS,YV_SEATED_V13_IDS,YV_SEATED_JAW_HAIR_IDS,YV_SEATED_FACE_BASE_IDS,YV_SEATED_BROW_PIGMENT_IDS,YV_SEATED_V14_IDS,YV_SEATED_FRINGE_UNDERLAY,YV_SEATED_V15_IDS,YV_SEATED_SIDE_UNDERLAYS,YV_SEATED_FRINGE_SPECS,YV_SEATED_BACKGROUND_SOURCE,seatedBackgroundHash,seatedCanCleanBackground,seatedBackgroundMask,YV_SEATED_BACKGROUND_V21_SOURCE,seatedBackgroundV21Mask,seatedCanCleanBackgroundV21,YV_SEATED_EDGE_SOURCE,seatedEdgeSignature,seatedCanRefineEdge,seatedEdgeFactors,seatedEdgeApplyPixels,seatedApplyEdgeRefinement,seatedClearBackgroundLayer,seatedApplyBackgroundCleanup,seatedFringePlan,seatedFringeStrips,seatedDrawFringeSmooth,seatedFringeIdle,seatedFringePartOffset,seatedDrawFringePartsTrial,seatedFringeOffset,seatedDrawFringeTrial,seatedDebugGroup,seatedEyeKeyform,seatedEyeStrips,seatedDrawContinuousEyes,seatedMouthStage,seatedDrawMouth,YV_SEATED_BLINK_MS,seatedBlinkAmount,seatedLidStage,seatedDrawLids,seatedGazeOffset,seatedDrawGaze,seatedInside,seatedPartitionPixels,seatedLayerLabel,seatedValidate,seatedActive,seatedMesh,seatedPose,seatedDraw}=require("./seated.js");
 function pack(){return {kind:"yuzuki-seated",schemaVersion:1,width:1024,height:1536,layers:YV_SEATED_IDS.map(id=>({id,x:0,y:0,w:50,h:50,pivot:[25,25],png:"data:image/png;base64,AAAA"}))};}
 test("valid pack and strict rejection",()=>{const p=pack();assert.equal(seatedValidate(p),p);for(const change of [p=>p.layers.pop(),p=>p.layers[0].x=-1,p=>p.layers[0].png="https://example.com/x.png",p=>p.layers[0].id="bad",p=>p.layers[0].w=2000]){const q=pack();change(q);let rejected=false;try{seatedValidate(q);}catch{rejected=true;}assert.ok(rejected);}});
 test("default and missing model preserve legacy selection",()=>{assert.equal(seatedActive({fullBody:true},{}),false);assert.equal(seatedActive({fullBody:true,seatedMode:true},null),false);assert.equal(seatedActive({fullBody:false,seatedMode:true},{}),false);assert.equal(seatedActive({fullBody:true,seatedMode:true},{}),true);});
@@ -124,4 +124,36 @@ test("schema 20 preserves legacy and continuous facial draw order",()=>{
   const draw=schemaVersion=>{const a=[];seatedDraw(new Proxy({},{get:(_,k)=>(...v)=>a.push([k,...v])}),{schemaVersion,layers},{...seatedPose(0,"neutral",0,false,0,{},false),lids:[0,0],legacyLids,mouthShape:"closed"},true);return a;};
   assert.deepEqual(draw(20),draw(19));
  }
+});
+
+test("integrated fringe strips are contiguous, root fixed, and tip movement continuous",()=>{
+ for(const spec of YV_SEATED_FRINGE_SPECS){
+  const h={y:spec[2]-8,h:spec[3]+16};const strips=seatedFringeStrips(h,.63,spec);
+  assert.equal(strips.length,3);assert.equal(strips[0].k,0);assert.equal(strips[0].offset,0);
+  assert.ok(Math.abs(strips[2].offset-.63*spec[4])<1e-9);
+  assert.equal(strips.reduce((a,v)=>a+v.h,0),h.h);
+  for(let i=1;i<strips.length;i++){const a=strips[i-1],b=strips[i];assert.equal(a.y+a.h,b.y);assert.ok(Math.abs(a.k*b.y+a.offset-b.k*b.y-b.offset)<1e-9);}
+ }
+});
+test("integrated fringe neutral preserves draw calls and old schemas are unchanged",()=>{
+ const layers=pack15().layers.map(l=>({...l,img:l.id}));const pose=seatedPose(0,"neutral",0,false,0,{},false);
+ const draw=(schemaVersion,fringe)=>{const a=[];seatedDraw(new Proxy({},{get:(_,k)=>(...v)=>a.push([k,...v])}),{schemaVersion,layers},{...pose,fringe},true);return a;};
+ assert.deepEqual(draw(20,[0,0,0]),draw(20,undefined));assert.deepEqual(draw(14,[1,1,1]),draw(14,undefined));
+});
+test("integrated fringe uses fill behind expressions and draws moved hair after expression",()=>{
+ const layers=pack15().layers.map(l=>({...l,img:l.id,...(YV_SEATED_FRINGE_SPECS.some(s=>s[0]===l.id)?{x:450,y:220,w:80,h:100}:{})}));
+ const model={schemaVersion:20,layers};
+ const p={...seatedPose(0,"neutral",0,false,0,{},false),fringe:[.5,0,-.5],lids:[1,1],legacyLids:true,mouthShape:"closed"};
+ for(const fringeFill of [true,false]){
+ const a=[];seatedDraw(new Proxy({},{get:(_,k)=>(...v)=>a.push([k,...v])}),model,{...p,fringeFill},true);
+ const draws=a.filter(v=>v[0]==="drawImage").map(v=>v[1]),eye=draws.indexOf("eye_R_lid_3"),mouth=draws.indexOf("mouth_closed_overlay");
+ for(const id of YV_SEATED_SIDE_UNDERLAYS){assert.equal(draws.filter(v=>v===id).length,fringeFill?1:0);if(fringeFill)assert.ok(draws.indexOf(id)<eye);}
+ assert.ok(draws.indexOf("fringe_R_eye_visible")>mouth);assert.ok(draws.indexOf("fringe_L_eye_visible")>mouth);assert.equal(draws.filter(v=>v==="fringe_center_tip_visible").length,1);assert.ok(!draws.includes(YV_SEATED_FRINGE_UNDERLAY));
+ }
+ assert.equal(seatedFringePlan(model,[1,1,1],"fringe_R_eye_visible").length,2);
+ assert.equal(seatedFringePlan({...model,layers:layers.filter(l=>l.id!=="fringe_L_motion_underlay")},[0,0,1]).length,0);
+});
+test("idle fringe is bounded and attenuates with sleep and petting",()=>{
+ for(let t=0;t<10;t+=.1){const a=seatedFringeIdle(t,"neutral",1,0),b=seatedFringeIdle(t,"sleeping",1,0),c=seatedFringeIdle(t,"neutral",1,1);for(let i=0;i<3;i++){assert.ok(Math.abs(a[i])<=.55);assert.ok(Math.abs(b[i])<=Math.abs(a[i])+1e-9);assert.ok(Math.abs(c[i])<=Math.abs(a[i])+1e-9);}}
+ assert.ok(seatedFringeIdle(NaN,"neutral").every(Number.isFinite));
 });
